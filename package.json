@@ -18,7 +18,7 @@
   "scripts": {
     "start": "bun run src/main.ts",
     "dev": "bun --watch run src/main.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check",
     "test": "bun test",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
@@ -31,8 +31,7 @@
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",
-    "@types/node": "^22.13.9",
-    "typescript": "^5.8.2"
+    "@types/node": "^22.13.9"
   },
   "author": "Amaranthic",
   "license": "MIT"
