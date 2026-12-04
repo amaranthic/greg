@@ -57,7 +57,12 @@ import {
   type HookInput,
   type ResolvedHooksConfig,
 } from "../hooks/index.js";
-import { defaultSystemPrompt, parseDurationMs, resolveEffectiveLspConfig, writeToStderr } from "../utils/index.js";
+import {
+  defaultSystemPrompt,
+  parseDurationMs,
+  resolveEffectiveLspConfig,
+  writeToStderr,
+} from "../utils/index.js";
 import { SignalLifecycle } from "./signals.js";
 import { readStreamJsonLines } from "./input.js";
 
