@@ -132,7 +132,7 @@ export function createThreadsCommand(): Command {
     .action(async (options: ThreadSubcommandOptions, cmd: Command) => {
       const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
       const home = resolveHomeDirectory(mergedOptions.home);
-      const store = new FileThreadStore({ homeDirectory: home });
+      const store = new FileThreadStore({ home: home });
       const parsedLimit = mergedOptions.limit ? parseInt(mergedOptions.limit, 10) : 20;
       const targetCwd = mergedOptions.workingDirectory ?? process.cwd();
 
@@ -172,7 +172,7 @@ export function createThreadsCommand(): Command {
     .action(async (id: string, options: ThreadSubcommandOptions, cmd: Command) => {
       const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
       const home = resolveHomeDirectory(mergedOptions.home);
-      const store = new FileThreadStore({ homeDirectory: home });
+      const store = new FileThreadStore({ home: home });
 
       try {
         const metadata = await store.getThread(id);
@@ -198,7 +198,7 @@ export function createThreadsCommand(): Command {
     .action(async (options: ThreadSubcommandOptions, cmd: Command) => {
       const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
       const home = resolveHomeDirectory(mergedOptions.home);
-      const store = new FileThreadStore({ homeDirectory: home });
+      const store = new FileThreadStore({ home: home });
       const newThreadId = randomUUID();
 
       try {
@@ -230,7 +230,7 @@ export function createThreadsCommand(): Command {
       ) => {
         const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
         const home = resolveHomeDirectory(mergedOptions.home);
-        const store = new FileThreadStore({ homeDirectory: home });
+        const store = new FileThreadStore({ home: home });
 
         try {
           const metadata = await store.getThread(id);
@@ -268,7 +268,7 @@ export function createThreadsCommand(): Command {
     .action(async (id: string, options: ThreadSubcommandOptions, cmd: Command) => {
       const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
       const home = resolveHomeDirectory(mergedOptions.home);
-      const store = new FileThreadStore({ homeDirectory: home });
+      const store = new FileThreadStore({ home: home });
 
       try {
         const sourceMeta = await store.getThread(id);
@@ -319,7 +319,7 @@ export function createThreadsCommand(): Command {
     .action(async (id: string, options: ThreadSubcommandOptions, cmd: Command) => {
       const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
       const home = resolveHomeDirectory(mergedOptions.home);
-      const store = new FileThreadStore({ homeDirectory: home });
+      const store = new FileThreadStore({ home: home });
 
       try {
         const transcript = await store.getTranscript(id);
@@ -352,7 +352,7 @@ export function createThreadsCommand(): Command {
     .action(async (countArg: string, options: ThreadSubcommandOptions, cmd: Command) => {
       const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
       const home = resolveHomeDirectory(mergedOptions.home);
-      const store = new FileThreadStore({ homeDirectory: home });
+      const store = new FileThreadStore({ home: home });
 
       const parsedCount = parseInt(countArg, 10);
       if (!Number.isFinite(parsedCount) || (parsedCount <= 0 && parsedCount !== -1)) {
@@ -424,7 +424,7 @@ export function createThreadsCommand(): Command {
     .action(async (id: string, options: ThreadSubcommandOptions, cmd: Command) => {
       const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
       const home = resolveHomeDirectory(mergedOptions.home);
-      const store = new FileThreadStore({ homeDirectory: home });
+      const store = new FileThreadStore({ home: home });
 
       try {
         const removed = await store.deleteThread(id);

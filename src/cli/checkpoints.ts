@@ -95,8 +95,8 @@ export function createCheckpointsCommand(): Command {
     .action(async (options: CheckpointSubcommandOptions, cmd: Command) => {
       const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
       const home = resolveHomeDirectory(mergedOptions.home);
-      const threadStore = new FileThreadStore({ homeDirectory: home });
-      const checkpointStore = new FileCheckpointStore({ homeDirectory: home });
+      const threadStore = new FileThreadStore({ home: home });
+      const checkpointStore = new FileCheckpointStore({ home: home });
 
       let threadId: string;
       try {
@@ -140,8 +140,8 @@ export function createCheckpointsCommand(): Command {
     .action(async (id: string, options: CheckpointSubcommandOptions, cmd: Command) => {
       const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
       const home = resolveHomeDirectory(mergedOptions.home);
-      const threadStore = new FileThreadStore({ homeDirectory: home });
-      const checkpointStore = new FileCheckpointStore({ homeDirectory: home });
+      const threadStore = new FileThreadStore({ home: home });
+      const checkpointStore = new FileCheckpointStore({ home: home });
 
       let threadId: string;
       try {
@@ -176,8 +176,8 @@ export function createCheckpointsCommand(): Command {
     .action(async (id: string, options: CheckpointSubcommandOptions, cmd: Command) => {
       const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
       const home = resolveHomeDirectory(mergedOptions.home);
-      const threadStore = new FileThreadStore({ homeDirectory: home });
-      const checkpointStore = new FileCheckpointStore({ homeDirectory: home });
+      const threadStore = new FileThreadStore({ home: home });
+      const checkpointStore = new FileCheckpointStore({ home: home });
 
       let threadId: string;
       try {
@@ -265,8 +265,8 @@ export function createCheckpointsCommand(): Command {
     .action(async (id: string, options: CheckpointSubcommandOptions, cmd: Command) => {
       const mergedOptions = { ...cmd.optsWithGlobals(), ...options };
       const home = resolveHomeDirectory(mergedOptions.home);
-      const threadStore = new FileThreadStore({ homeDirectory: home });
-      const checkpointStore = new FileCheckpointStore({ homeDirectory: home });
+      const threadStore = new FileThreadStore({ home: home });
+      const checkpointStore = new FileCheckpointStore({ home: home });
       const workingDirectory = process.cwd();
 
       let threadId: string;

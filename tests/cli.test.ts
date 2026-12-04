@@ -456,8 +456,8 @@ describe("Greg CLI End-to-End Execution", () => {
     const tempHome = await mkdtemp(path.join(os.tmpdir(), "greg-cp-cli-home-"));
     const tempWorkspace = await mkdtemp(path.join(os.tmpdir(), "greg-cp-cli-ws-"));
     try {
-      const threadStore = new FileThreadStore({ homeDirectory: tempHome });
-      const checkpointStore = new FileCheckpointStore({ homeDirectory: tempHome });
+      const threadStore = new FileThreadStore({ home: tempHome });
+      const checkpointStore = new FileCheckpointStore({ home: tempHome });
 
       const thread = await threadStore.createThread({
         workingDirectory: tempWorkspace,
