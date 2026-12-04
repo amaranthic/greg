@@ -290,9 +290,9 @@ download_with_progress() {
     return $ret
 }
 
-# Resolve target installation directory (HERNEX_HOME/bin or ~/.greg/bin)
-if [ -n "${HERNEX_HOME:-}" ]; then
-    greg_home="${HERNEX_HOME}"
+# Resolve target installation directory (GREG_HOME_DIR/bin or ~/.greg/bin)
+if [ -n "${GREG_HOME_DIR:-}" ]; then
+    greg_home="${GREG_HOME_DIR}"
 else
     greg_home="${HOME}/.greg"
 fi
