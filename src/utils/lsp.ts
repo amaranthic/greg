@@ -3,8 +3,8 @@
  * default catalog, and atomic file persistence utilities.
  *
  * Provides full end-to-end management for language server configurations stored at
- * `$HERNEX_HOME/config/lsp.json`, including a curated default catalog for common
- * language servers when no user overrides are configured.
+ * `<home-dir>/.greg/config/lsp.json` or `$GREG_HOME_DIR/config/lsp.json`, including
+ * a curated default catalog for common language servers when no user overrides are configured.
  *
  * @packageDocumentation
  */
@@ -165,7 +165,7 @@ export const defaultLspServers: Readonly<Record<string, LspServerEntry>> = Objec
 /**
  * Resolves the canonical file path to the LSP JSON config file within a designated home directory.
  *
- * @param homeDir - Designated home directory path (e.g. `$HERNEX_HOME`).
+ * @param homeDir - Designated home directory path (e.g. `~/.greg` or `$GREG_HOME_DIR`).
  * @returns Fully qualified file path to the LSP configuration file.
  *
  * @example

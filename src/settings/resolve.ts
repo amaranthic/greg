@@ -90,6 +90,11 @@ export interface ResolvedConfiguration {
 /**
  * Resolves the canonical home directory taking into account CLI flag, environment variable, and defaults.
  *
+ * Priority order (highest to lowest):
+ *   1. `--home` CLI flag
+ *   2. `GREG_HOME_DIR` environment variable
+ *   3. Default: `~/.greg` (or `%USERPROFILE%\.greg` on Windows)
+ *
  * @param cliHome - Optional explicit CLI override directory.
  * @returns Fully normalized absolute directory path.
  *
@@ -103,8 +108,8 @@ export function resolveHomeDirectory(cliHome?: string): string {
 
   if (cliHome && cliHome.trim().length > 0) {
     candidate = cliHome.trim();
-  } else if (process.env.HERNEX_HOME && process.env.HERNEX_HOME.trim().length > 0) {
-    candidate = process.env.HERNEX_HOME.trim();
+  } else if (process.env.GREG_HOME_DIR && process.env.GREG_HOME_DIR.trim().length > 0) {
+    candidate = process.env.GREG_HOME_DIR.trim();
   } else {
     candidate = path.join(os.homedir(), ".greg");
   }
@@ -248,9 +253,6 @@ export async function resolveEffectiveConfiguration(
   cwd: string = process.cwd(),
 ): Promise<ResolvedConfiguration> {
   const homeDirectory = resolveHomeDirectory(options.home);
-
-  // Set HERNEX_HOME so Hernex internal stores align with this home root
-  process.env.HERNEX_HOME = homeDirectory;
 
   let baseSettings: Settings;
 

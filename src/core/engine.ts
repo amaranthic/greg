@@ -233,10 +233,10 @@ export async function executePrintRun(
 
   const isPersistent = !options.noSessionPersistence;
   const threadStore = isPersistent
-    ? new FileThreadStore({ homeDirectory: configuration.homeDirectory })
+    ? new FileThreadStore({ home: configuration.homeDirectory })
     : undefined;
   const checkpointStore = isPersistent
-    ? new FileCheckpointStore({ homeDirectory: configuration.homeDirectory })
+    ? new FileCheckpointStore({ home: configuration.homeDirectory })
     : undefined;
 
   // Resolve target thread identifier
@@ -744,6 +744,7 @@ export async function executePrintRun(
           tools: toolRegistry,
           persist: isPersistent,
           checkpoint: isPersistent,
+          home: configuration.homeDirectory,
           abortSignal: signalLifecycle.signal,
           hooks: agentHooks,
           maxRetries: effectiveRetries,
@@ -770,6 +771,7 @@ export async function executePrintRun(
       tools: toolRegistry,
       persist: isPersistent,
       checkpoint: isPersistent,
+      home: configuration.homeDirectory,
       abortSignal: signalLifecycle.signal,
       hooks: agentHooks,
       maxRetries: effectiveRetries,

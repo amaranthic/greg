@@ -217,7 +217,7 @@ export async function executeUpdateAction(options: UpdateCommandOptions): Promis
     `\n${brandColors.muted}Installing ${brandColors.reset}greg ${brandColors.muted}version: ${brandColors.reset}${targetVersion}\n`,
   );
 
-  // 4. Download and extract directly to HERNEX_HOME/bin/greg
+  // 4. Download and extract directly to <home>/.greg/bin/greg
   const tempDir = await mkdtemp(path.join(os.tmpdir(), "greg-update-"));
   const archivePath = path.join(tempDir, assetName);
 
