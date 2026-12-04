@@ -57,7 +57,7 @@ import {
   type HookInput,
   type ResolvedHooksConfig,
 } from "../hooks/index.js";
-import { parseDurationMs, resolveEffectiveLspConfig, writeToStderr } from "../utils/index.js";
+import { defaultSystemPrompt, parseDurationMs, resolveEffectiveLspConfig, writeToStderr } from "../utils/index.js";
 import { SignalLifecycle } from "./signals.js";
 import { readStreamJsonLines } from "./input.js";
 
@@ -347,11 +347,15 @@ export async function executePrintRun(
   let finalInstructions: string | undefined;
   if (options.systemPrompt) {
     finalInstructions = options.systemPrompt;
+  } else {
+    finalInstructions = defaultSystemPrompt;
   }
   if (options.appendSystemPrompt) {
-    finalInstructions = finalInstructions
-      ? `${finalInstructions}\n\n${options.appendSystemPrompt}`
-      : options.appendSystemPrompt;
+    if (options.systemPrompt) {
+      finalInstructions = `${finalInstructions}\n\n${options.appendSystemPrompt}`;
+    } else {
+      finalInstructions = finalInstructions.replace("${rules}", options.appendSystemPrompt);
+    }
   }
   if (options.jsonSchema) {
     const schemaInstruction = `You MUST format your final answer strictly as a JSON object matching this JSON Schema (output ONLY valid raw JSON with no markdown fences and no extra commentary):\n${JSON.stringify(options.jsonSchema, null, 2)}`;
