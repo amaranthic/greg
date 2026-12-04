@@ -250,7 +250,7 @@ flowchart LR
 
 ## Persistent Workspace Threads
 
-`greg` persists conversation sessions under `~/.greg/threads/<thread-id>/` (or `$HERNEX_HOME/threads/<thread-id>/`). Sessions are automatically partitioned by your current working directory (`process.cwd()`).
+`greg` persists conversation sessions under `~/.greg/threads/<thread-id>/` (or `$GREG_HOME_DIR/threads/<thread-id>/`). Sessions are automatically partitioned by your current working directory (`process.cwd()`).
 
 ### On-Disk Thread Layout
 

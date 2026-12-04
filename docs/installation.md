@@ -17,7 +17,7 @@ This page covers:
 - [Method 3: Building from Source](#method-3-building-from-source): Compiling the standalone binary using Bun.
 - [Verifying the Installation](#verifying-the-installation): Confirming your setup and active version.
 - [Managing Updates](#managing-updates): Checking for releases, upgrading, and pinning specific versions.
-- [Custom Storage & Config (`HERNEX_HOME`)](#custom-storage-config-hernex_home): Overriding the default `~/.greg` state directory.
+- [Custom Storage & Config (`GREG_HOME_DIR`)](#custom-storage-config-hernex_home): Overriding the default `~/.greg` state directory.
 - [Troubleshooting & PATH Setup](#troubleshooting-path-setup): Resolving `command not found: greg` across Zsh, Bash, and Fish.
 - [Uninstalling](#uninstalling): Completely removing the binary and runtime state.
 - [Next Steps](#next-steps): Next guides to explore.
@@ -224,17 +224,17 @@ greg update --version 0.1.10
 
 ---
 
-## Custom Storage & Config (`HERNEX_HOME`)
+## Custom Storage & Config (`GREG_HOME_DIR`)
 
 By default, `greg` stores its binary, persistent thread transcripts, pre-mutation snapshots, and settings under `~/.greg`.
 
-To redirect this directory to an alternate drive, volume, or shared path, set the `HERNEX_HOME` environment variable in your shell profile:
+To redirect this directory to an alternate drive, volume, or shared path, set the `GREG_HOME_DIR` environment variable in your shell profile:
 
 ```bash
-export HERNEX_HOME="/custom/storage/path/greg"
+export GREG_HOME_DIR="/custom/storage/path/greg"
 ```
 
-When set, `greg` saves all threads in `$HERNEX_HOME/threads`, content-addressed snapshot blobs in `$HERNEX_HOME/blobs`, language server configs in `$HERNEX_HOME/config/lsp.json`, and settings in `$HERNEX_HOME/settings.json`.
+When set, `greg` saves all threads in `$GREG_HOME_DIR/threads`, content-addressed snapshot blobs in `$GREG_HOME_DIR/blobs`, language server configs in `$GREG_HOME_DIR/config/lsp.json`, and settings in `$GREG_HOME_DIR/settings.json`.
 
 ---
 
