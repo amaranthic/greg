@@ -113,6 +113,40 @@ export function extractToolTarget(
     return "*";
   }
 
+  if (normalizedName === "taskmanager") {
+    const action = typeof params.action === "string" ? params.action : "";
+    const taskId = typeof params.taskId === "string" ? params.taskId : "";
+
+    if (action === "list") {
+      return "list";
+    }
+
+    if (!taskId) {
+      return "*";
+    }
+
+    if (action === "read") {
+      return `${taskId} read`;
+    }
+
+    if (action === "sendInput") {
+      const input = typeof params.input === "string" ? params.input : "";
+      const truncated = input.length > 30 ? input.slice(0, 30) + "..." : input;
+      return `${taskId} input ${truncated}`;
+    }
+
+    if (action === "stop") {
+      const signal = typeof params.signal === "string" ? ` ${params.signal}` : "";
+      return `${taskId} stop${signal}`;
+    }
+
+    if (action === "delete") {
+      return `${taskId} delete`;
+    }
+
+    return `${taskId} ${action}`;
+  }
+
   return "*";
 }
 

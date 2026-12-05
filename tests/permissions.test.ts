@@ -53,9 +53,9 @@ describe("Tool Target Extraction & Categorization", () => {
     const searchTarget = extractToolTarget("webSearch", { query: "bun test documentation" }, cwd);
     expect(searchTarget).toBe("bun test documentation");
 
-    // TaskManager has no target rules; returns wildcard
+    // TaskManager list action returns "list" target
     const taskTarget = extractToolTarget("taskManager", { action: "list" }, cwd);
-    expect(taskTarget).toBe("*");
+    expect(taskTarget).toBe("list");
   });
 
   it("categorizes tools correctly", () => {

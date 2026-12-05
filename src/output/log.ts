@@ -108,8 +108,8 @@ export class StderrLogger {
     if (!this.isVerbose) {
       return;
     }
-    const targetInfo = target ? ` (${target})` : "";
-    this.writeLine(`-> tool: ${toolName}${targetInfo}...`);
+    const targetInfo = target ? ` "${target}"` : "";
+    this.writeLine(`-> tool: ${toolName}${targetInfo}`);
   }
 
   /**

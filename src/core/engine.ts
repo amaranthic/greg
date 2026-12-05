@@ -396,6 +396,7 @@ export async function executePrintRun(
   let firstTokenAt: number | undefined;
   let numTurns = 1;
   let stopReason = "completed";
+  const pendingParams = new Map<string, unknown>();
   let totalUsage: StepTokenUsage | undefined;
   const permissionDenials: PermissionDenialRecord[] = [];
 
@@ -869,21 +870,24 @@ export async function executePrintRun(
               if (event.finishReason === "vetoed") {
                 permissionDeniedEncountered = true;
               }
-            }
-
-            sink.emit(event);
-
-            if (event.type === "toolExecutionStarted") {
+            } else if (event.type === "toolCallProposed") {
+              pendingParams.set(event.callId, event.parameters);
+            } else if (event.type === "toolExecutionStarted") {
               logger.thoughtFinish();
-              logger.toolStart(event.toolName);
+              const params = pendingParams.get(event.callId) ?? {};
+              const target = extractToolTarget(event.toolName, params, workingDirectory);
+              logger.toolStart(event.toolName, target);
             } else if (event.type === "toolExecutionFinished") {
               logger.toolFinish(event.toolName, event.isError, event.durationMs);
+              pendingParams.delete(event.callId);
             } else if (event.type === "error" && event.isFatal) {
               logger.thoughtFinish();
               modelTurnFailed = true;
               exitCode = exitCodes.runtimeError;
               logger.error(event.error.message);
             }
+
+            sink.emit(event);
           }
         }
 

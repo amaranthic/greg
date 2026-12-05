@@ -225,9 +225,9 @@ describe("StderrLogger Diagnostics", () => {
       logger.toolFinish("Bash", true, 125);
       logger.toolFinish("Glob", false);
 
-      expect(stderrOutput).toContain("-> tool: Read (src/main.ts)...");
+      expect(stderrOutput).toContain('-> tool: Read "src/main.ts"');
       expect(stderrOutput).toContain("<- tool: Read [done 42ms]");
-      expect(stderrOutput).toContain("-> tool: Bash (bun test)...");
+      expect(stderrOutput).toContain('-> tool: Bash "bun test"');
       expect(stderrOutput).toContain("<- tool: Bash [error 125ms]");
       expect(stderrOutput).toContain("<- tool: Glob [done]");
     } finally {
@@ -292,7 +292,7 @@ describe("StderrLogger Diagnostics", () => {
 
       expect(stderrOutput).toContain("-> thought\n");
       expect(stderrOutput).toContain("Inspecting file tree\n<- thought [done ");
-      expect(stderrOutput).toContain("-> tool: Glob (**/*.ts)...");
+      expect(stderrOutput).toContain('-> tool: Glob "**/*.ts"');
       expect(stderrOutput).toContain("<- tool: Glob [done 15ms]");
     } finally {
       process.stderr.write = originalStderrWrite;
