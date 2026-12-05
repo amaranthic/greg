@@ -38,6 +38,7 @@ import {
 import {
   evaluateToolPermission,
   extractToolTarget,
+  matchesToolRule,
   resolveExposedTools,
   toUserFacingToolName,
   type ToolPolicyOptions,
@@ -48,6 +49,7 @@ import {
   resolveProviderBaseUrl,
   type ResolvedConfiguration,
 } from "../settings/index.js";
+import { callAutomodeClassifier, buildClassifierPrompt } from "../utils/automode.js";
 import {
   executeCommandHook,
   executePromptHook,
@@ -348,6 +350,14 @@ export async function executePrintRun(
     dangerouslySkipPermissions: options.dangerouslySkipPermissions,
   };
 
+  // Guard: auto mode requires a classifier model to be configured.
+  if (configuration.settings.permissionMode === "auto" && !configuration.automodeModel) {
+    writeToStderr(
+      "Error: --permission-mode auto requires --automode-model to be set. Use --automode-model <model> or set automode_model in settings.json.\n",
+    );
+    return exitCodes.runtimeError;
+  }
+
   // Compile full system instructions
   let finalInstructions: string | undefined;
   if (options.systemPrompt) {
@@ -400,6 +410,15 @@ export async function executePrintRun(
   let totalUsage: StepTokenUsage | undefined;
   const permissionDenials: PermissionDenialRecord[] = [];
 
+  // Automode context tracking: recent thinking → tool call → response entries
+  // fed to the classifier when reviewing unknown bash/webFetch calls.
+  let currentTurnThinking = "";
+  let recentAgentContext: Array<{
+    thinking: string;
+    toolCall: string;
+    toolResponse: string;
+  }> = [];
+
   let engine: AgentEngine;
   let permissionDeniedEncountered = false;
 
@@ -441,6 +460,66 @@ export async function executePrintRun(
       }
       logger.error(policyDecision.reason);
       return policyDecision;
+    }
+
+    // 2. Automode classifier review for unknown bash/webFetch calls.
+    // Explicit allow/deny rules are hard gates evaluated above; the classifier
+    // only sees calls that no rule matched.
+    if (
+      policyOptions.permissionMode === "auto" &&
+      (context.toolName === "bash" || context.toolName === "webFetch")
+    ) {
+      const target = extractToolTarget(
+        context.toolName,
+        context.parameters,
+        context.workingDirectory,
+      );
+      const hasExplicitAllow = policyOptions.allowedTools.some((rule) => {
+        try {
+          return matchesToolRule(rule, context.toolName, target);
+        } catch {
+          return false;
+        }
+      });
+      if (!hasExplicitAllow) {
+        if (!configuration.automodeModel) {
+          return {
+            decision: "deny",
+            reason:
+              "Permission denied: --permission-mode auto requires --automode-model to be set.",
+          };
+        }
+        const classifierModel =
+          configuration.automodeModel === "default"
+            ? configuration.model
+            : configuration.automodeModel;
+        const classifier = await callAutomodeClassifier({
+          baseUrl: configuration.baseUrl,
+          apiKey: configuration.apiKey,
+          model: classifierModel,
+          prompt: buildClassifierPrompt({
+            userPrompt: options.prompt ?? "",
+            agentContext: recentAgentContext,
+            toolName: context.toolName,
+            parameters: context.parameters,
+          }),
+        });
+        if (classifier.decision === "block") {
+          permissionDeniedEncountered = true;
+          const denialRecord: PermissionDenialRecord = {
+            tool: context.toolName,
+            target,
+            reason: `Automode blocked: ${classifier.reason}`,
+            timestamp: Date.now(),
+          };
+          permissionDenials.push(denialRecord);
+          if (sink instanceof StreamJsonSink) {
+            sink.emitPermissionDenial(denialRecord);
+          }
+          logger.error(`Automode blocked: ${classifier.reason}`);
+          return { decision: "deny", reason: `Automode blocked: ${classifier.reason}` };
+        }
+      }
     }
 
     // 2. Evaluate PreToolUse hooks
@@ -853,17 +932,20 @@ export async function executePrintRun(
           for await (const event of engine.runTurn(currentPrompt)) {
             if (event.type === "tokenDelta") {
               logger.thoughtFinish();
+              currentTurnThinking = "";
               turnText += event.text;
               if (firstTokenAt === undefined) {
                 firstTokenAt = Date.now();
               }
             } else if (event.type === "thoughtDelta") {
               logger.thoughtDelta(event.text);
+              currentTurnThinking += event.text;
               if (firstTokenAt === undefined) {
                 firstTokenAt = Date.now();
               }
             } else if (event.type === "turnFinished") {
               logger.thoughtFinish();
+              currentTurnThinking = "";
               numTurns = event.turnIndex;
               stopReason = event.finishReason;
               totalUsage = event.totalUsage;
@@ -879,6 +961,13 @@ export async function executePrintRun(
               logger.toolStart(event.toolName, target);
             } else if (event.type === "toolExecutionFinished") {
               logger.toolFinish(event.toolName, event.isError, event.durationMs);
+              const finishedParams = pendingParams.get(event.callId) ?? {};
+              recentAgentContext.push({
+                thinking: currentTurnThinking,
+                toolCall: `${event.toolName} ${JSON.stringify(finishedParams)}`,
+                toolResponse: String(event.result ?? ""),
+              });
+              currentTurnThinking = "";
               pendingParams.delete(event.callId);
             } else if (event.type === "error" && event.isFatal) {
               logger.thoughtFinish();

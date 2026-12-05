@@ -57,6 +57,8 @@ export interface CliOverrideOptions {
    * Always takes precedence over the `enableLsp` setting field.
    */
   readonly disableLsp?: boolean | undefined;
+  /** Model used by the automode classifier. Null means auto mode is not configured. */
+  readonly automodeModel?: string | null;
 }
 
 /**
@@ -85,6 +87,8 @@ export interface ResolvedConfiguration {
    * Always `false` in bare mode.
    */
   readonly lspEnabled: boolean;
+  /** Model used by the automode classifier. Null means auto mode is not configured. */
+  readonly automodeModel: string | null;
 }
 
 /**
@@ -321,6 +325,7 @@ export async function resolveEffectiveConfiguration(
       options.maxRetries !== undefined
         ? resolveRetryCount(options.maxRetries, defaultMaxRetries, maxAllowedMaxRetries)
         : baseSettings.maxRetries,
+    automodeModel: options.automodeModel ?? baseSettings.automodeModel,
   });
 
   const baseUrl = resolveProviderBaseUrl(normalizedModel.provider, options.baseUrl);
@@ -340,5 +345,6 @@ export async function resolveEffectiveConfiguration(
     baseUrl,
     apiKey,
     lspEnabled,
+    automodeModel: effectiveSettings.automodeModel,
   };
 }

@@ -65,12 +65,16 @@ export function createProgram(): Command {
     .option("--append-system-prompt <prompt>", "Append instructions to the system prompt")
     .option(
       "--permission-mode <mode>",
-      "Permission mode: default | acceptEdits | plan | bypassPermissions",
+      "Permission mode: default | acceptEdits | plan | bypassPermissions | auto",
     )
     .option("--allowed-tools <rules>", "Tool rules to allow without prompting (e.g. 'Bash(git *)')")
     .option(
       "--disallowed-tools <rules>",
       "Tool rules to deny (always takes precedence over allows)",
+    )
+    .option(
+      "--automode-model <model>",
+      "Model used by the automode classifier for bash/webFetch review in auto permission mode",
     )
     .option(
       "--tools <tools>",

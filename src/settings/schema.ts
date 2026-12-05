@@ -33,7 +33,13 @@ export type ReasoningEffort = z.infer<typeof reasoningEffortSchema>;
 /**
  * Supported declarative tool permission modes.
  */
-export const permissionModeSchema = z.enum(["default", "acceptEdits", "plan", "bypassPermissions"]);
+export const permissionModeSchema = z.enum([
+  "default",
+  "acceptEdits",
+  "plan",
+  "bypassPermissions",
+  "auto",
+]);
 
 /**
  * Type representing one of the valid declarative permission mode strings.
@@ -71,6 +77,8 @@ export const settingsSchema = z.object({
    * @default false
    */
   enableLsp: z.boolean().default(false),
+  /** Model used by the automode classifier for bash/webFetch review. Null disables auto mode. */
+  automodeModel: z.string().nullish().default(null),
 });
 
 /**

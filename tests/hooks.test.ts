@@ -536,6 +536,7 @@ describe("Prompt Hook Model Resolution & Decision Parsing", () => {
     baseUrl: "http://localhost:8080/v1",
     homeDirectory: "/home/user/.greg",
     lspEnabled: false,
+    automodeModel: null,
     settings: {
       version: 1,
       model: "anthropic/claude-3-5-sonnet",
@@ -547,6 +548,7 @@ describe("Prompt Hook Model Resolution & Decision Parsing", () => {
       fallbackModels: ["google/gemini-2.5-flash"],
       maxRetries: 10,
       enableLsp: false,
+      automodeModel: null,
     },
   };
 

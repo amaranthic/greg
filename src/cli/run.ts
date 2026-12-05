@@ -57,6 +57,8 @@ export interface RunCommandArgs {
    * Forwarded from the `--disable-lsp` CLI flag and always wins over `enableLsp` in settings.
    */
   readonly disableLsp?: boolean | undefined;
+  /** Model used by the automode classifier for bash/webFetch review. */
+  readonly automodeModel?: string | undefined;
 }
 
 /**
@@ -240,6 +242,7 @@ export async function executeRunAction(args: RunCommandArgs): Promise<void> {
     home: args.home,
     bare: args.bare,
     disableLsp: args.disableLsp,
+    automodeModel: args.automodeModel ?? null,
   };
 
   let resolvedConfig;
