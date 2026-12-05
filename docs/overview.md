@@ -38,7 +38,7 @@ Most developer agents wrap models in heavy, stateful interactive UIs that take o
 ```
 
 1. **Clean Standard Output (`stdout`)**: Only the final response, generated code, or structured JSON is written to `stdout`. You can safely pipe `greg` into downstream tools (`| jq`, `| pbcopy`, `> patch.diff`) without scraping away ANSI progress bars or diagnostic chatter.
-2. **Diagnostic Standard Error (`stderr`)**: Step counters, tool execution notices (`Read(src/index.ts)`, `Bash(bun test)`), LSP diagnostics, and permission warnings are routed strictly to `stderr`.
+2. **Diagnostic Standard Error (`stderr`)**: Step counters, tool execution notices with targets (e.g. `-> tool: Read "src/index.ts"`, `-> tool: Bash "bun test"`), LSP diagnostics, and permission warnings are routed strictly to `stderr`.
 3. **Pipeline Ingestion (`stdin`)**: Pipe compiler errors, diffs, log files, or database schemas directly into `greg` without manually copying and pasting lengthy inputs into string arguments.
 4. **Deterministic Exit Codes**: Emits POSIX exit codes (`0` for success, `1` for runtime error, `2` for fail-closed permission denial, `4` for timeout) so shell scripts and CI workflows can react deterministically.
 

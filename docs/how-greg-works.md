@@ -94,7 +94,7 @@ Standard output is reserved exclusively for the model's final response text, gen
 
 ### 3. Standard Error (`stderr`)
 
-All runtime telemetry—turn counters, token metrics, tool call notices (e.g. `Read(src/index.ts)`), LSP status, and permission denials—are routed strictly to standard error.
+All runtime telemetry—turn counters, token metrics, tool call notices with targets (e.g. `-> tool: Read "src/index.ts"`), LSP status, and permission denials—are routed strictly to standard error.
 
 ---
 
