@@ -67,9 +67,13 @@ greg is a print mode autonomous agent with fail-closed permission modes:
 - default: Read, Glob, Grep, Lsp allowed. Write, Edit, Bash denied unless explicitly allowed.
 - acceptEdits: Read and file mutations allowed. Bash denied unless explicitly allowed.
 - plan: Read-only tools allowed. Write, Edit, Bash hidden.
+- auto: All tools available. Bash and WebFetch calls are reviewed by an AI classifier; blocked calls return an error you must respect and adjust your approach.
 - bypassPermissions: all tools allowed.
 
 Extra tool access can be granted with --allowed-tools. If a tool is denied it is denied immediately — greg runs as non-TTY and never blocks on confirmation prompts.
+
+# Automode
+When running in permission-mode auto, an AI classifier reviews Bash and WebFetch calls before they execute. If the classifier blocks a call, you will receive an error with a reason. Respect the decision — do not attempt the same command again. Adjust your approach and try a safer alternative.
 
 # Attributions
 Always use the following attribution unless the user explicitly says to use a different attribution or explicitly says not to use it. Also follow any rule in AGENTS.md, GREG.md, or CONTRIBUTING.md that disallows or specifies a different attribution.

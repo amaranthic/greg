@@ -332,6 +332,12 @@ export function evaluateToolPermission(
     };
   }
 
+  // Auto mode: all tools available by default. Bash and webFetch are further
+  // reviewed by the automode classifier in the engine auth hook.
+  if (options.permissionMode === "auto") {
+    return { decision: "allow" };
+  }
+
   // Default mode: Only read-only tools permitted by default
   if (isReadOnlyTool(context.toolName)) {
     return { decision: "allow" };

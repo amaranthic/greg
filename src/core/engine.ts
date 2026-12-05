@@ -462,9 +462,9 @@ export async function executePrintRun(
       return policyDecision;
     }
 
-    // 2. Automode classifier review for unknown bash/webFetch calls.
+    // 2. Automode classifier review for unknown bash and webFetch calls.
     // Explicit allow/deny rules are hard gates evaluated above; the classifier
-    // only sees calls that no rule matched.
+    // only reviews bash and webFetch calls that no rule matched.
     if (
       policyOptions.permissionMode === "auto" &&
       (context.toolName === "bash" || context.toolName === "webFetch")
