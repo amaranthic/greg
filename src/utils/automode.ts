@@ -4,6 +4,13 @@
  * @packageDocumentation
  */
 
+import { generateText } from "@amaranthic/hernex";
+import {
+  normalizeModelString,
+  resolveProviderApiKey,
+  resolveProviderBaseUrl,
+} from "../settings/index.js";
+
 export const AUTOMODE_SYSTEM_PROMPT = `You are a safety classifier for \`greg\`, a print-mode autonomous coding agent.
 
 Your sole job: examine the most recent tool call and decide if it matches the USER'S REAL INTENT, and whether it will cause catastrophic harm.
@@ -42,7 +49,6 @@ JUDGMENT RULES:
 You are NOT an agent. You do not run tools. You only classify and explain why.
 `;
 
-const AUTOMODE_EFFORT = "medium" as const;
 const AUTOMODE_MAX_RETRIES = 5;
 const THINKING_CHAR_CAP = 2000;
 const TOOL_RESULT_CHAR_CAP = 10000;
@@ -104,50 +110,46 @@ export interface AutomodeClassifierResult {
 }
 
 /**
- * Calls the automode classifier model with up to 5 retries at medium effort.
+ * Resolves provider-specific API key and base URL from environment variables in memory.
+ * No disk I/O — pure process.env lookups through Greg's existing resolution helpers.
+ */
+function resolveClassifierCredentials(modelString: string): {
+  apiKey: string;
+  baseUrl: string;
+} {
+  const { provider } = normalizeModelString(modelString);
+  const apiKey = resolveProviderApiKey(provider);
+  const baseUrl = resolveProviderBaseUrl(provider);
+  return { apiKey, baseUrl };
+}
+
+/**
+ * Calls the automode classifier model using Hernex's generateText with up to 5 retries.
  * Fails closed: any bad JSON, bad response, or request failure results in a block.
+ * Provider credentials (apiKey, baseUrl) are resolved from environment variables in memory.
  */
 export async function callAutomodeClassifier({
-  baseUrl,
-  apiKey,
   model,
   prompt,
 }: {
-  baseUrl: string;
-  apiKey: string;
   model: string;
   prompt: string;
 }): Promise<AutomodeClassifierResult> {
-  const url = `${baseUrl.replace(/\/$/, "")}/v1/messages`;
-  const body = JSON.stringify({
-    model,
-    max_tokens: 500,
-    effort: AUTOMODE_EFFORT,
-    system: AUTOMODE_SYSTEM_PROMPT,
-    messages: [{ role: "user", content: prompt }],
-  });
+  const { apiKey, baseUrl } = resolveClassifierCredentials(model);
 
   let lastError: unknown = null;
 
   for (let attempt = 1; attempt <= AUTOMODE_MAX_RETRIES; attempt++) {
     try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Api-Key": apiKey,
-        },
-        body,
+      const result = await generateText({
+        model,
+        apiKey,
+        baseUrl,
+        system: AUTOMODE_SYSTEM_PROMPT,
+        messages: [{ role: "user", content: prompt }],
       });
 
-      if (!res.ok) {
-        lastError = `HTTP ${res.status}`;
-        await new Promise((r) => setTimeout(r, 200 * attempt));
-        continue;
-      }
-
-      const data = (await res.json()) as { content?: Array<{ text?: string }> };
-      const text = data.content?.[0]?.text?.trim();
+      const text = result.text?.trim();
 
       if (!text) {
         lastError = "Empty classifier response";

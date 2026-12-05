@@ -494,8 +494,6 @@ export async function executePrintRun(
             ? configuration.model
             : configuration.automodeModel;
         const classifier = await callAutomodeClassifier({
-          baseUrl: configuration.baseUrl,
-          apiKey: configuration.apiKey,
           model: classifierModel,
           prompt: buildClassifierPrompt({
             userPrompt: options.prompt ?? "",
