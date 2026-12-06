@@ -250,6 +250,7 @@ export async function executeRunAction(args: RunCommandArgs): Promise<void> {
     bare: args.bare,
     disableLsp: args.disableLsp,
     automodeModel: args.automodeModel ?? null,
+    verbose: args.verbose,
     ...(args.markdown !== undefined ? { markdown: args.markdown } : {}),
   };
 
