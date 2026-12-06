@@ -150,22 +150,22 @@ greg config unset maxTurns
 
 Every key below is validated by `settingsSchema` in `src/settings/schema.ts`.
 
-| Key               | Type             | Default     | CLI Override                 | Description                                                                 |
-| :---------------- | :--------------- | :---------- | :--------------------------- | :-------------------------------------------------------------------------- |
-| `version`         | `1` (literal)    | `1`         | —                            | Configuration schema version marker. Must be `1`.                           |
-| `model`           | `string`         | `"dummy"`   | `-m, --model <model>`        | Default model (`provider/modelId`). Bare names prefix `compatible/`.        |
-| `effort`          | `enum`           | `undefined` | `-e, --effort <effort>`      | Reasoning effort: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. |
-| `permissionMode`  | `enum`           | `"default"` | `--permission-mode <mode>`   | Tool policy: `default`, `acceptEdits`, `plan`, `bypassPermissions`, `auto`. |
-| `allowedTools`    | `string[]`       | `[]`        | `--allowed-tools <rules>`    | Tool patterns allowed without prompting (e.g., `"Bash(git *)"`).            |
-| `disallowedTools` | `string[]`       | `[]`        | `--disallowed-tools <rules>` | Tool patterns explicitly denied. Always takes precedence over allows.       |
-| `maxTurns`        | `number` (int)   | `50`        | `-s, --max-turns <number>`   | Maximum agent turn iterations before stopping. Must be a positive integer.  |
-| `timeout`         | `string`         | `"30m"`     | `-t, --timeout <timeout>`    | Wall-clock execution timeout in human duration syntax (e.g., `10s`, `30m`). |
-| `fallbackModels`  | `string[]`       | `[]`        | `--fallback-model <list>`    | Ordered fallback models tried left-to-right when the primary model fails.   |
-| `maxRetries`      | `number` (int)   | `10`        | `--max-retries <number>`     | Shared retry ceiling (`0`–`15`) for transport and stream failures.          |
-| `enableLsp`       | `boolean`        | `false`     | `--disable-lsp`              | Enables the native LSP code-intelligence tool when `lsp.json` has servers.  |
-| `automodeModel`   | `string \| null` | `null`      | `--automode-model <model>`   | Classifier model used in `auto` permission mode for `Bash`/`WebFetch`.      |
+| Key               | Type             | Default     | CLI Override                 | Description                                                                                  |
+| :---------------- | :--------------- | :---------- | :--------------------------- | :------------------------------------------------------------------------------------------- |
+| `version`         | `1` (literal)    | `1`         | —                            | Configuration schema version marker. Must be `1`.                                            |
+| `model`           | `string`         | `"dummy"`   | `-m, --model <model>`        | Default model (`provider/modelId`). Bare names prefix `compatible/`.                         |
+| `effort`          | `enum`           | `undefined` | `-e, --effort <effort>`      | Reasoning effort: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`.                |
+| `permissionMode`  | `enum`           | `"default"` | `--permission-mode <mode>`   | Tool policy: `default`, `acceptEdits`, `plan`, `bypassPermissions`, `auto`.                  |
+| `allowedTools`    | `string[]`       | `[]`        | `--allowed-tools <rules>`    | Tool patterns allowed without prompting (e.g., `"Bash(git *)"`).                             |
+| `disallowedTools` | `string[]`       | `[]`        | `--disallowed-tools <rules>` | Tool patterns explicitly denied. Always takes precedence over allows.                        |
+| `maxTurns`        | `number` (int)   | `50`        | `-s, --max-turns <number>`   | Maximum agent turn iterations before stopping. Must be a positive integer.                   |
+| `timeout`         | `string`         | `"30m"`     | `-t, --timeout <timeout>`    | Wall-clock execution timeout in human duration syntax (e.g., `10s`, `30m`).                  |
+| `fallbackModels`  | `string[]`       | `[]`        | `--fallback-model <list>`    | Ordered fallback models tried left-to-right when the primary model fails.                    |
+| `maxRetries`      | `number` (int)   | `10`        | `--max-retries <number>`     | Shared retry ceiling (`0`–`15`) for transport and stream failures.                           |
+| `enableLsp`       | `boolean`        | `false`     | `--disable-lsp`              | Enables the native LSP code-intelligence tool when `lsp.json` has servers.                   |
+| `automodeModel`   | `string \| null` | `null`      | `--automode-model <model>`   | Classifier model used in `auto` permission mode for `Bash`/`WebFetch`.                       |
 | `markdown`        | `boolean`        | `false`     | `--markdown`                 | Renders the agent text response as ANSI markdown to stdout at end-of-run (text format only). |
-| `verbose`         | `boolean`        | `false`     | `--verbose`                  | Emits diagnostic tool activity and status to stderr.                          |
+| `verbose`         | `boolean`        | `false`     | `--verbose`                  | Emits diagnostic tool activity and status to stderr.                                         |
 
 ### Example `settings.json`
 
@@ -175,20 +175,11 @@ Every key below is validated by `settingsSchema` in `src/settings/schema.ts`.
   "model": "anthropic/claude-sonnet-4-6",
   "effort": "medium",
   "permissionMode": "default",
-  "allowedTools": [
-    "Bash(bun test *)",
-    "Bash(git status)",
-    "Bash(git diff *)"
-  ],
-  "disallowedTools": [
-    "Bash(rm -rf *)"
-  ],
+  "allowedTools": ["Bash(bun test *)", "Bash(git status)", "Bash(git diff *)"],
+  "disallowedTools": ["Bash(rm -rf *)"],
   "maxTurns": 50,
   "timeout": "30m",
-  "fallbackModels": [
-    "google/gemini-2.5-flash",
-    "openrouter/openrouter/free"
-  ],
+  "fallbackModels": ["google/gemini-2.5-flash", "openrouter/openrouter/free"],
   "maxRetries": 10,
   "enableLsp": true,
   "automodeModel": null,
@@ -212,6 +203,7 @@ greg "Summarize src/main.ts" --bare -m anthropic/claude-sonnet-4-6
 ```
 
 When `--bare` is active:
+
 - Global (`~/.greg/config/settings.json`) and project (`.greg/settings.json`) settings files are **not** loaded; `greg` starts from pure schema defaults plus your CLI flags.
 - Lifecycle hooks (`hooks.json`) are suppressed.
 - Ambient instruction discovery (`AGENTS.md`, `GREG.md`, `CONTRIBUTING.md`) is skipped.
@@ -223,14 +215,14 @@ When `--bare` is active:
 
 `greg` reads environment variables for home directory resolution and provider authentication:
 
-| Variable               | Purpose                                                                 |
-| :--------------------- | :---------------------------------------------------------------------- |
+| Variable               | Purpose                                                                  |
+| :--------------------- | :----------------------------------------------------------------------- |
 | `GREG_HOME_DIR`        | Overrides the default `~/.greg` home directory (overridden by `--home`). |
 | `<PROVIDER>_API_KEY`   | Provider-specific API key (e.g., `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`). |
-| `<PROVIDER>_BASE_URL`  | Provider-specific endpoint override (e.g., `ANTHROPIC_BASE_URL`).       |
-| `GEMINI_API_KEY`       | Alias for `GOOGLE_API_KEY` when using `google/` models.                 |
-| `NVIDIA_API_KEY`       | Alias for `NVIDIANIM_API_KEY` (alongside `NVIDIA_NIM_API_KEY`).         |
-| `API_KEY` / `BASE_URL` | Generic fallbacks if no provider-specific variable is set.              |
+| `<PROVIDER>_BASE_URL`  | Provider-specific endpoint override (e.g., `ANTHROPIC_BASE_URL`).        |
+| `GEMINI_API_KEY`       | Alias for `GOOGLE_API_KEY` when using `google/` models.                  |
+| `NVIDIA_API_KEY`       | Alias for `NVIDIANIM_API_KEY` (alongside `NVIDIA_NIM_API_KEY`).          |
+| `API_KEY` / `BASE_URL` | Generic fallbacks if no provider-specific variable is set.               |
 
 When running child hook processes, `greg` also exports contextual `GREG_*` variables (`GREG_PROJECT_DIR`, `GREG_CWD`, `GREG_HOOK_EVENT`, `GREG_SESSION_ID`, `GREG_TURN_INDEX`, `GREG_MODEL`, `GREG_VERSION`) into the hook environment. See [Hooks](/hooks) for details.
 

@@ -92,7 +92,10 @@ export function createProgram(): Command {
     .option("--bare", "Suppress hooks, ambient instruction discovery, and persistent settings")
     .option("--verbose", "Emit diagnostic tool activity and status to stderr")
     .option("--include-thoughts", "Emit model thinking process to stderr (requires --verbose)")
-    .option("--markdown", "Render the agent text response as ANSI markdown to stdout (text format only)")
+    .option(
+      "--markdown",
+      "Render the agent text response as ANSI markdown to stdout (text format only)",
+    )
     .option("--api-key <key>", "Explicit provider API key override")
     .option("--base-url <url>", "Explicit provider base URL override")
     .option(
