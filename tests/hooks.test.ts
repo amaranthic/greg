@@ -537,6 +537,7 @@ describe("Prompt Hook Model Resolution & Decision Parsing", () => {
     homeDirectory: "/home/user/.greg",
     lspEnabled: false,
     automodeModel: null,
+    markdown: false,
     settings: {
       version: 1,
       model: "anthropic/claude-3-5-sonnet",
@@ -549,6 +550,7 @@ describe("Prompt Hook Model Resolution & Decision Parsing", () => {
       maxRetries: 10,
       enableLsp: false,
       automodeModel: null,
+      markdown: false,
     },
   };
 

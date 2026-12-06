@@ -79,6 +79,13 @@ export const settingsSchema = z.object({
   enableLsp: z.boolean().default(false),
   /** Model used by the automode classifier for bash/webFetch review. Null disables auto mode. */
   automodeModel: z.string().nullish().default(null),
+  /**
+   * Whether to render the agent text response as ANSI markdown to stdout.
+   * When true, the full response is buffered and rendered once at end-of-run
+   * (no streaming). Defaults to false.
+   * @default false
+   */
+  markdown: z.boolean().default(false),
 });
 
 /**

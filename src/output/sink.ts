@@ -5,6 +5,7 @@
 
 import type { AgentEvent, StepTokenUsage } from "@amaranthic/hernex";
 import { installStreamJsonStdoutGuard, restoreStdoutGuard } from "./guard.js";
+import { renderMarkdownToAnsi } from "../utils/markdown.js";
 
 /**
  * Supported machine-readable stdout formatting options.
@@ -59,6 +60,8 @@ export interface OutputSinkOptions {
   readonly provider: string;
   /** Canonical workspace directory path. */
   readonly workingDirectory: string;
+  /** Whether to render the agent text response as ANSI markdown to stdout. */
+  readonly markdown?: boolean | undefined;
 }
 
 /**
@@ -81,9 +84,17 @@ export interface OutputSink {
 
 /**
  * Text sink streaming token chunks directly to standard output.
+ * When `markdown` is true, token deltas are buffered and rendered once as
+ * ANSI-colored markdown at end-of-run (no streaming).
  */
 export class TextSink implements OutputSink {
   private hasEmittedText = false;
+  private readonly markdown: boolean;
+  private accumulatedText = "";
+
+  public constructor(options?: OutputSinkOptions) {
+    this.markdown = options?.markdown === true;
+  }
 
   public emitInit(): void {
     // Text format emits no preamble to keep output pipe-friendly
@@ -91,12 +102,23 @@ export class TextSink implements OutputSink {
 
   public emit(event: AgentEvent): void {
     if (event.type === "tokenDelta") {
-      process.stdout.write(event.text);
-      this.hasEmittedText = true;
+      if (this.markdown) {
+        this.accumulatedText += event.text;
+      } else {
+        process.stdout.write(event.text);
+        this.hasEmittedText = true;
+      }
     }
   }
 
   public async finish(_exitCode?: number, _metrics?: RunMetrics): Promise<void> {
+    if (this.markdown) {
+      if (this.accumulatedText.length > 0) {
+        process.stdout.write(renderMarkdownToAnsi(this.accumulatedText) + "\n");
+        this.hasEmittedText = true;
+      }
+      return;
+    }
     if (this.hasEmittedText) {
       process.stdout.write("\n");
     }
@@ -337,6 +359,6 @@ export function createOutputSink(options: OutputSinkOptions): OutputSink {
       return new StreamJsonSink(options);
     case "text":
     default:
-      return new TextSink();
+      return new TextSink(options);
   }
 }

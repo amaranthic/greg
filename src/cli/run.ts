@@ -59,6 +59,8 @@ export interface RunCommandArgs {
   readonly disableLsp?: boolean | undefined;
   /** Model used by the automode classifier for bash/webFetch review. */
   readonly automodeModel?: string | undefined;
+  /** Whether to render the agent text response as ANSI markdown to stdout. */
+  readonly markdown?: boolean | undefined;
 }
 
 /**
@@ -115,6 +117,11 @@ export async function executeRunAction(args: RunCommandArgs): Promise<void> {
 
   if (args.includeThoughts && !args.verbose) {
     writeToStderr("Error: --include-thoughts requires --verbose to be enabled.\n");
+    process.exit(1);
+  }
+
+  if (args.markdown && outputFormat !== "text") {
+    writeToStderr('Error: --markdown requires --output-format text.\n');
     process.exit(1);
   }
 
@@ -243,6 +250,7 @@ export async function executeRunAction(args: RunCommandArgs): Promise<void> {
     bare: args.bare,
     disableLsp: args.disableLsp,
     automodeModel: args.automodeModel ?? null,
+    ...(args.markdown !== undefined ? { markdown: args.markdown } : {}),
   };
 
   let resolvedConfig;
@@ -288,6 +296,7 @@ export async function executeRunAction(args: RunCommandArgs): Promise<void> {
     includeThoughts: args.includeThoughts,
     bare: args.bare,
     disableLsp: args.disableLsp,
+    markdown: resolvedConfig.markdown,
   });
 
   process.exit(exitCode);

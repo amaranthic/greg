@@ -59,6 +59,8 @@ export interface CliOverrideOptions {
   readonly disableLsp?: boolean | undefined;
   /** Model used by the automode classifier. Null means auto mode is not configured. */
   readonly automodeModel?: string | null;
+  /** Whether to render the agent text response as ANSI markdown to stdout. */
+  readonly markdown?: boolean;
 }
 
 /**
@@ -89,6 +91,8 @@ export interface ResolvedConfiguration {
   readonly lspEnabled: boolean;
   /** Model used by the automode classifier. Null means auto mode is not configured. */
   readonly automodeModel: string | null;
+  /** Whether to render the agent text response as ANSI markdown to stdout. */
+  readonly markdown: boolean;
 }
 
 /**
@@ -326,6 +330,7 @@ export async function resolveEffectiveConfiguration(
         ? resolveRetryCount(options.maxRetries, defaultMaxRetries, maxAllowedMaxRetries)
         : baseSettings.maxRetries,
     automodeModel: options.automodeModel ?? baseSettings.automodeModel,
+    markdown: options.markdown ?? baseSettings.markdown,
   });
 
   const baseUrl = resolveProviderBaseUrl(normalizedModel.provider, options.baseUrl);
@@ -346,5 +351,6 @@ export async function resolveEffectiveConfiguration(
     apiKey,
     lspEnabled,
     automodeModel: effectiveSettings.automodeModel,
+    markdown: effectiveSettings.markdown,
   };
 }

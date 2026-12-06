@@ -111,6 +111,8 @@ export interface ExecutionOptions {
    * Forwarded from the `--disable-lsp` CLI flag.
    */
   readonly disableLsp?: boolean | undefined;
+  /** Whether to render the agent text response as ANSI markdown to stdout. */
+  readonly markdown?: boolean | undefined;
 }
 
 /**
@@ -386,6 +388,7 @@ export async function executePrintRun(
     model: configuration.model,
     provider: configuration.provider,
     workingDirectory,
+    markdown: options.markdown,
   });
 
   const isBare = options.bare === true;
