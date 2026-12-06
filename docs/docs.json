@@ -68,7 +68,7 @@
       },
       {
         "group": "Using Greg",
-        "pages": ["threads", "model-providers", "common-workflows", "hooks", "ci-cd"]
+        "pages": ["configuration", "threads", "model-providers", "common-workflows", "hooks", "ci-cd"]
       }
     ]
   }
