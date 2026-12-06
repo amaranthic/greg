@@ -245,6 +245,13 @@ export function evaluateToolPermission(
       }
     }
 
+    // In auto mode, Bash is logically permitted (classifier-gated at execution),
+    // so TaskManager—which is coupled to Bash—is allowed without an explicit
+    // Bash allow rule and without a separate classifier review.
+    if (options.permissionMode === "auto") {
+      return { decision: "allow" };
+    }
+
     // If bypass is active, TaskManager is allowed with Bash
     if (
       options.permissionMode === "bypassPermissions" ||
