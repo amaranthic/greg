@@ -87,7 +87,7 @@ const specificBaseUrlVar = `${normalizedProvider}_BASE_URL`;
 | `custom-gateway/`      | `CUSTOM_GATEWAY` | `CUSTOM_GATEWAY_API_KEY`  | `CUSTOM_GATEWAY_BASE_URL`  |
 
 <Note>
-**Provider Aliases**: Certain providers feature built-in aliases in [src/settings/resolve.ts](file:///home/nolan/works/greg/src/settings/resolve.ts) that are evaluated in addition to the standard formula:
+**Provider Aliases**: Certain providers feature built-in aliases in [src/settings/resolve.ts](https://github.com/amaranthic/greg/blob/main/src/settings/resolve.ts) that are evaluated in addition to the standard formula:
 * **Google (`google/`)**: `greg` checks `GEMINI_API_KEY` first, then falls back to `GOOGLE_API_KEY`.
 * **NVIDIA (`nvidiaNim/`)**: `greg` accepts `NVIDIA_API_KEY` and `NVIDIA_NIM_API_KEY` in addition to `NVIDIANIM_API_KEY`.
 </Note>
