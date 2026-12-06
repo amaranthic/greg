@@ -72,6 +72,10 @@ flowchart TD
 | **`plan`**              | **Allowed**                                            | _Hidden_                         | _Hidden_                 | **Reconnaissance mode.** Mutation and shell tools are completely removed from model schemas before invocation.       |
 | **`bypassPermissions`** | **Allowed**                                            | **Allowed**                      | **Allowed**              | **Unrestricted execution.** Completely bypasses authorization checks. Intended for trusted CI runners or containers. |
 
+<Note>
+`greg` also includes an **`auto` permission mode** that routes unmatched `Bash` and `WebFetch` calls through an AI safety classifier before execution. `TaskManager` is coupled to `Bash` authorization and is allowed in auto mode without a separate classifier review. See [Auto Mode](/auto-mode) for the complete reference.
+</Note>
+
 ---
 
 ### 1. `default` Mode (Read-Only)

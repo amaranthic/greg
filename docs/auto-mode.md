@@ -49,6 +49,10 @@ flowchart TD
 4. **Intent First, Catastrophic Harm Second**: `AUTOMODE_SYSTEM_PROMPT` instructs the classifier to allow project-scoped actions you explicitly asked for (such as removing `node_modules` or running `git push`), while unconditionally blocking catastrophic actions even if requested (such as `rm -rf /`, `curl | bash`, privilege escalation, reading `~/.ssh/id_*` or `.env` secrets, or data exfiltration).
 5. **Fail-Closed Guarantee**: `greg` retries transient classifier errors up to 5 times (`AUTOMODE_MAX_RETRIES = 5`). If the classifier returns invalid JSON, an unrecognized decision, or remains unreachable, `greg` **blocks** the tool call by default.
 
+<Note>
+**TaskManager behavior in auto mode**: `TaskManager` is coupled to `Bash` authorization and cannot be authorized independently. In auto mode, Bash is logically permitted (classifier-gated at execution), so `TaskManager` is allowed without an explicit `--allowed-tools "Bash(...)"` rule. `TaskManager` calls are not sent to the automode classifier themselves. Hard `disallowedTools` gates still apply—if `Bash` is globally disallowed, `TaskManager` is denied. See [TaskManager & Shell Coupling](/permissions#taskmanager--shell-coupling) for details.
+</Note>
+
 ---
 
 ## Configuring an Automode Classifier
@@ -89,12 +93,12 @@ Make sure the API key environment variable for your chosen `automodeModel` provi
 
 Supporting any model as the automode classifier is one of `greg`'s strengths, but it introduces real trade-offs you should weigh before choosing a model.
 
-| Aspect         | Pros of Customizing `automodeModel`                                                                 | Cons / Risks of Choosing a Weak Model                                                                      |
-| :------------- | :-------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| **Cost**       | Pair an expensive frontier coding model with a cheap, fast classifier model.                        | Ultra-cheap/tiny models may misclassify safe commands, wasting main-agent turns on retries and workarounds. |
-| **Latency**    | Low-latency models keep `Bash` and `WebFetch` verification snappy during multi-step runs.           | Slow or overloaded endpoints bottleneck every unmatched shell command.                                     |
-| **Safety**     | You can pick a high-reasoning or thinking model when working on sensitive or complex repositories.  | Very small models can miss obfuscated commands, piped subshells, or indirect credential leaks.             |
-| **Reliability**| Independent provider routing lets you avoid single-provider rate limits.                            | Weak instruction-followers may fail to output strict JSON, triggering fail-closed blocks and halting work. |
+| Aspect          | Pros of Customizing `automodeModel`                                                                | Cons / Risks of Choosing a Weak Model                                                                       |
+| :-------------- | :------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| **Cost**        | Pair an expensive frontier coding model with a cheap, fast classifier model.                       | Ultra-cheap/tiny models may misclassify safe commands, wasting main-agent turns on retries and workarounds. |
+| **Latency**     | Low-latency models keep `Bash` and `WebFetch` verification snappy during multi-step runs.          | Slow or overloaded endpoints bottleneck every unmatched shell command.                                      |
+| **Safety**      | You can pick a high-reasoning or thinking model when working on sensitive or complex repositories. | Very small models can miss obfuscated commands, piped subshells, or indirect credential leaks.              |
+| **Reliability** | Independent provider routing lets you avoid single-provider rate limits.                           | Weak instruction-followers may fail to output strict JSON, triggering fail-closed blocks and halting work.  |
 
 ---
 
@@ -104,7 +108,7 @@ Supporting any model as the automode classifier is one of `greg`'s strengths, bu
 
 Even with these guardrails in place, **overall safety still depends heavily on two factors outside the codebase**:
 
-1. **Your Prompt & Stated Intent**: The classifier's primary rule is to check whether a command aligns with what you asked for. Vague or overly broad prompts (*"do whatever it takes to clean up this machine"*) give the classifier poor signal, whereas clear, scoped prompts (*"run `bun test` and fix failing unit tests in `src/policy/`"*) give it a tight boundary to enforce.
+1. **Your Prompt & Stated Intent**: The classifier's primary rule is to check whether a command aligns with what you asked for. Vague or overly broad prompts (_"do whatever it takes to clean up this machine"_) give the classifier poor signal, whereas clear, scoped prompts (_"run `bun test` and fix failing unit tests in `src/policy/`"_) give it a tight boundary to enforce.
 2. **Your Classifier Model's Capability**: Semantic command review requires understanding shell syntax, chained pipes, file paths, and intent. No system prompt can fully compensate for a model that lacks the reasoning capacity to spot dangerous edge cases.
 
 ---
