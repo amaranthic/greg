@@ -20,6 +20,7 @@
 
 import { stripVTControlCharacters } from "node:util";
 import chalk from "chalk";
+import hljs from "highlight.js";
 import { marked, type Token, type Tokens } from "marked";
 import stringWidth from "string-width";
 import supportsHyperlinks from "supports-hyperlinks";
@@ -80,6 +81,24 @@ const palette = {
   hr: [102, 102, 102] as const,
   tableBorder: [102, 102, 102] as const,
   listMarker: [8, 145, 178] as const,
+
+  // Syntax highlighting (Claude Code dark theme)
+  keyword: [86, 156, 214] as const, // #569CD6
+  string: [206, 145, 120] as const, // #CE9178
+  comment: [106, 153, 85] as const, // #6A9955
+  function: [220, 220, 170] as const, // #DCDCAA
+  number: [181, 206, 168] as const, // #B5CEA8
+  operator: [212, 212, 212] as const, // #D4D4D4
+  variable: [156, 220, 254] as const, // #9CDCFE
+  literal: [86, 156, 214] as const, // #569CD6
+  tag: [78, 201, 176] as const, // #4EC9B0
+  attr: [156, 220, 254] as const, // #9CDCFE
+  builtin: [220, 220, 170] as const, // #DCDCAA
+  params: [156, 220, 254] as const, // #9CDCFE
+  class: [78, 201, 176] as const, // #4EC9B0
+  regexp: [206, 145, 120] as const, // #CE9178
+  meta: [156, 220, 254] as const, // #9CDCFE
+  symbol: [220, 220, 170] as const, // #DCDCAA
 } as const;
 
 function ansi(color: (typeof palette)[keyof typeof palette]): ReturnType<typeof chalk.rgb> {
@@ -103,6 +122,24 @@ const styles = {
   hr: ansi(palette.hr),
   tableBorder: ansi(palette.tableBorder),
   listMarker: ansi(palette.listMarker),
+
+  // Syntax highlighting styles
+  keyword: ansi(palette.keyword),
+  string: ansi(palette.string),
+  comment: ansi(palette.comment).italic,
+  function: ansi(palette.function),
+  number: ansi(palette.number),
+  operator: ansi(palette.operator),
+  variable: ansi(palette.variable),
+  literal: ansi(palette.literal),
+  tag: ansi(palette.tag),
+  attr: ansi(palette.attr),
+  builtin: ansi(palette.builtin),
+  params: ansi(palette.params),
+  class: ansi(palette.class),
+  regexp: ansi(palette.regexp),
+  meta: ansi(palette.meta).dim,
+  symbol: ansi(palette.symbol),
 } as const;
 
 const EOL = "\n";
@@ -123,7 +160,11 @@ interface RenderContext {
 }
 
 /** Returns a context with `by` fewer columns (never below 1). */
-function narrow(ctx: RenderContext, by: number, overrides: Partial<RenderContext> = {}): RenderContext {
+function narrow(
+  ctx: RenderContext,
+  by: number,
+  overrides: Partial<RenderContext> = {},
+): RenderContext {
   return { ...ctx, width: Math.max(1, ctx.width - by), ...overrides };
 }
 
@@ -195,8 +236,19 @@ function toRoman(n: number): string {
     return String(n);
   }
   const numerals: ReadonlyArray<readonly [number, string]> = [
-    [1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"],
-    [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"],
+    [1000, "m"],
+    [900, "cm"],
+    [500, "d"],
+    [400, "cd"],
+    [100, "c"],
+    [90, "xc"],
+    [50, "l"],
+    [40, "xl"],
+    [10, "x"],
+    [9, "ix"],
+    [5, "v"],
+    [4, "iv"],
+    [1, "i"],
   ];
   let result = "";
   let value = n;
@@ -313,9 +365,7 @@ function renderBlock(token: Token, ctx: RenderContext): string {
     case "paragraph":
     case "text": {
       const block = token as Tokens.Paragraph | Tokens.Text;
-      const inner = block.tokens
-        ? renderInline(block.tokens, ctx)
-        : decodeEntities(block.text);
+      const inner = block.tokens ? renderInline(block.tokens, ctx) : decodeEntities(block.text);
       return inner === "" ? "" : ctx.style(wrap(inner, ctx.width));
     }
 
@@ -331,11 +381,7 @@ function renderBlock(token: Token, ctx: RenderContext): string {
 
     case "blockquote": {
       const quote = token as Tokens.Blockquote;
-      const inner = renderBlocks(
-        quote.tokens,
-        narrow(ctx, 2, { style: styles.blockquote }),
-        BLANK,
-      );
+      const inner = renderBlocks(quote.tokens, narrow(ctx, 2, { style: styles.blockquote }), BLANK);
       const bar = styles.blockquoteBar(BLOCKQUOTE_BAR);
       return inner
         .split(EOL)
@@ -366,7 +412,26 @@ function renderBlock(token: Token, ctx: RenderContext): string {
 
 function renderCode(token: Tokens.Code, ctx: RenderContext): string {
   const innerWidth = Math.max(1, ctx.width - 2); // room for "│ "
-  const body = token.text
+  const lang = (token.lang ?? "").split(/\s+/)[0] ?? "";
+  const label = /^[\w.+#-]{1,16}$/.test(lang) ? ` ${lang} ` : "";
+
+  // Syntax-highlight the whole block, then split into lines for wrapping.
+  const highlighted =
+    lang === ""
+      ? { value: token.text }
+      : (() => {
+          const origError = console.error;
+          console.error = () => {};
+          try {
+            return hljs.highlight(token.text, { language: lang });
+          } finally {
+            console.error = origError;
+          }
+        })();
+  const segments = parseHighlightedHtml(highlighted.value);
+  const full = segments.map((seg) => (seg.style ? seg.style(seg.text) : seg.text)).join("");
+
+  const body = full
     .split(EOL)
     .flatMap((line) =>
       wrapAnsi(line, innerWidth, { hard: true, wordWrap: false, trim: false }).split(EOL),
@@ -374,8 +439,6 @@ function renderCode(token: Tokens.Code, ctx: RenderContext): string {
     .map((line) => styles.code(`│ ${line}`));
 
   const borderLength = Math.min(ctx.width, CODE_BORDER_MAX);
-  const lang = (token.lang ?? "").split(/\s+/)[0] ?? "";
-  const label = /^[\w.+#-]{1,16}$/.test(lang) ? ` ${lang} ` : "";
   const top =
     label !== "" && borderLength >= label.length + 3
       ? "┌─" + label + "─".repeat(borderLength - 2 - label.length)
@@ -383,6 +446,69 @@ function renderCode(token: Tokens.Code, ctx: RenderContext): string {
   const bottom = "└" + "─".repeat(borderLength - 1);
 
   return [styles.tableBorder(top), ...body, styles.tableBorder(bottom)].join(EOL);
+}
+
+/** Map highlight.js CSS class names to our style keys. */
+const hljsClassToStyle: Record<string, keyof typeof styles> = {
+  "hljs-keyword": "keyword",
+  "hljs-string": "string",
+  "hljs-comment": "comment",
+  "hljs-function": "function",
+  "hljs-title": "function",
+  "hljs-title.class_": "class",
+  "hljs-title.class": "class",
+  "hljs-title.function_": "function",
+  "hljs-title.function": "function",
+  "hljs-number": "number",
+  "hljs-operator": "operator",
+  "hljs-variable": "variable",
+  "hljs-literal": "literal",
+  "hljs-tag": "tag",
+  "hljs-attr": "attr",
+  "hljs-attribute": "attr",
+  "hljs-builtin": "builtin",
+  "hljs-builtin_": "builtin",
+  "hljs-params": "params",
+  "hljs-class": "class",
+  "hljs-regexp": "regexp",
+  "hljs-meta": "meta",
+  "hljs-symbol": "symbol",
+};
+
+/** Parses highlight.js HTML output into (text, style) segments. */
+function parseHighlightedHtml(html: string): Array<{ text: string; style?: Style }> {
+  const segments: Array<{ text: string; style?: Style }> = [];
+  let i = 0;
+  const n = html.length;
+  let currentStyle: Style | undefined = styles.code;
+
+  while (i < n) {
+    const openMatch = html.slice(i).match(/^<span class="([^"]+)">/);
+    if (openMatch) {
+      const className = openMatch[1] ?? "";
+      const styleKey = hljsClassToStyle[className];
+      currentStyle = styleKey ? styles[styleKey] : styles.code;
+      i += openMatch[0].length;
+      continue;
+    }
+    if (html.slice(i).startsWith("</span>")) {
+      currentStyle = styles.code;
+      i += 7;
+      continue;
+    }
+    const nextTag = html.indexOf("<", i);
+    const text = nextTag === -1 ? html.slice(i) : html.slice(i, nextTag);
+    if (text !== "") {
+      segments.push(
+        currentStyle
+          ? { text: decodeEntities(text), style: currentStyle }
+          : { text: decodeEntities(text) },
+      );
+    }
+    i = nextTag === -1 ? n : nextTag;
+  }
+
+  return segments;
 }
 
 function renderList(list: Tokens.List, ctx: RenderContext): string {
@@ -410,7 +536,9 @@ function renderList(list: Tokens.List, ctx: RenderContext): string {
     const indent = " ".repeat(prefixWidth);
     return body
       .split(EOL)
-      .map((line, lineIndex) => (lineIndex === 0 ? prefix + line : line === "" ? "" : indent + line))
+      .map((line, lineIndex) =>
+        lineIndex === 0 ? prefix + line : line === "" ? "" : indent + line,
+      )
       .join(EOL);
   });
 
@@ -432,7 +560,10 @@ type Align = "left" | "center" | "right" | null | undefined;
  *    in proportion to how much wrapping each column would still need.
  * 3. If even the minimums do not fit -> `null` (caller uses the vertical layout).
  */
-function computeColumnWidths(matrix: readonly (readonly string[])[], totalWidth: number): number[] | null {
+function computeColumnWidths(
+  matrix: readonly (readonly string[])[],
+  totalWidth: number,
+): number[] | null {
   const columns = matrix[0]?.length ?? 0;
   if (columns === 0) {
     return null;
@@ -450,7 +581,10 @@ function computeColumnWidths(matrix: readonly (readonly string[])[], totalWidth:
         ideal[column] = Math.max(ideal[column]!, stringWidth(line));
       }
       for (const word of stripVTControlCharacters(cell).split(/\s+/)) {
-        minimum[column] = Math.max(minimum[column]!, Math.min(MAX_MIN_COLUMN_WIDTH, stringWidth(word)));
+        minimum[column] = Math.max(
+          minimum[column]!,
+          Math.min(MAX_MIN_COLUMN_WIDTH, stringWidth(word)),
+        );
       }
     });
   }
