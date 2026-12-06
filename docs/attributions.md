@@ -25,10 +25,10 @@ This page covers:
 
 Out of the box, `defaultSystemPrompt` instructs `greg` to append two attribution lines when authoring git commits or pull requests:
 
-| Artifact                 | Default Attribution                                                     |
-| :----------------------- | :---------------------------------------------------------------------- |
-| **Git Commit Messages**  | `Co-Authored-By: Greg <364475602+gregamt@users.noreply.github.com>`     |
-| **Pull Request Bodies**  | `Generated with [Greg](https://github.com/gregamt)`                     |
+| Artifact                | Default Attribution                                                 |
+| :---------------------- | :------------------------------------------------------------------ |
+| **Git Commit Messages** | `Co-Authored-By: Greg <364475602+gregamt@users.noreply.github.com>` |
+| **Pull Request Bodies** | `Generated with [Greg](https://github.com/gregamt)`                 |
 
 ### Example Commit & PR Output
 
@@ -40,6 +40,7 @@ Co-Authored-By: Greg <364475602+gregamt@users.noreply.github.com>
 
 ```markdown
 ## Summary
+
 - Added wildcard rule compilation for nested command arguments
 
 Generated with [Greg](https://github.com/gregamt)
@@ -62,7 +63,7 @@ Because `greg` does not hardcode attributions in git hooks or a separate program
 
 `defaultSystemPrompt` explicitly defers to both the user prompt and repository instruction files:
 
-> *"Always use the following attribution unless the user explicitly says to use a different attribution or explicitly says not to use it. Also follow any rule in AGENTS.md, GREG.md, or CONTRIBUTING.md that disallows or specifies a different attribution."*
+> _"Always use the following attribution unless the user explicitly says to use a different attribution or explicitly says not to use it. Also follow any rule in AGENTS.md, GREG.md, or CONTRIBUTING.md that disallows or specifies a different attribution."_
 
 ### 1. Repository Instruction Files (Recommended for Teams)
 
@@ -76,11 +77,13 @@ Do not add any `Co-Authored-By` trailers to git commits or "Generated with" foot
 
 ```markdown Custom Attribution (AGENTS.md)
 # Attribution Policy
+
 End every git commit message with:
 Co-Authored-By: Team Bot <bot@example.com>
 
 Do not include any footer in pull request descriptions.
 ```
+
 </CodeGroup>
 
 ### 2. Direct Prompt Instructions
