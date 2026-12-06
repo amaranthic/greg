@@ -1,6 +1,6 @@
 ---
 title: "Attributions"
-description: "How greg signs git commits and pull requests for transparency, and how to customize or remove attributions via prompts and repository instruction files."
+description: "Understand how greg signs git commits and pull requests, and customize or remove attributions via prompts and repository rules."
 ---
 
 When `greg` creates git commits or drafts pull request descriptions, it includes lightweight attribution trailers by default. These markers serve both as a clean, recognizable signature for `greg`-assisted engineering and as a transparent audit trail in your repository history.

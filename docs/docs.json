@@ -64,7 +64,7 @@
       },
       {
         "group": "Core Concepts",
-        "pages": ["how-greg-works", "permissions", "attributions"]
+        "pages": ["how-greg-works", "permissions", "auto-mode", "attributions"]
       },
       {
         "group": "Using Greg",
