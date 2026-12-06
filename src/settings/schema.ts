@@ -86,6 +86,12 @@ export const settingsSchema = z.object({
    * @default false
    */
   markdown: z.boolean().default(false),
+  /**
+   * Whether to emit diagnostic tool activity and status to stderr.
+   * Defaults to false.
+   * @default false
+   */
+  verbose: z.boolean().default(false),
 });
 
 /**

@@ -61,6 +61,8 @@ export interface CliOverrideOptions {
   readonly automodeModel?: string | null;
   /** Whether to render the agent text response as ANSI markdown to stdout. */
   readonly markdown?: boolean;
+  /** Whether to emit diagnostic tool activity and status to stderr. */
+  readonly verbose?: boolean | undefined;
 }
 
 /**
@@ -93,6 +95,8 @@ export interface ResolvedConfiguration {
   readonly automodeModel: string | null;
   /** Whether to render the agent text response as ANSI markdown to stdout. */
   readonly markdown: boolean;
+  /** Whether to emit diagnostic tool activity and status to stderr. */
+  readonly verbose: boolean;
 }
 
 /**
@@ -331,6 +335,7 @@ export async function resolveEffectiveConfiguration(
         : baseSettings.maxRetries,
     automodeModel: options.automodeModel ?? baseSettings.automodeModel,
     markdown: options.markdown ?? baseSettings.markdown,
+    verbose: options.verbose ?? baseSettings.verbose,
   });
 
   const baseUrl = resolveProviderBaseUrl(normalizedModel.provider, options.baseUrl);
@@ -352,5 +357,6 @@ export async function resolveEffectiveConfiguration(
     lspEnabled,
     automodeModel: effectiveSettings.automodeModel,
     markdown: effectiveSettings.markdown,
+    verbose: effectiveSettings.verbose,
   };
 }

@@ -538,6 +538,7 @@ describe("Prompt Hook Model Resolution & Decision Parsing", () => {
     lspEnabled: false,
     automodeModel: null,
     markdown: false,
+    verbose: false,
     settings: {
       version: 1,
       model: "anthropic/claude-3-5-sonnet",
@@ -551,6 +552,7 @@ describe("Prompt Hook Model Resolution & Decision Parsing", () => {
       enableLsp: false,
       automodeModel: null,
       markdown: false,
+      verbose: false,
     },
   };
 

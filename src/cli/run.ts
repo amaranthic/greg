@@ -121,7 +121,7 @@ export async function executeRunAction(args: RunCommandArgs): Promise<void> {
   }
 
   if (args.markdown && outputFormat !== "text") {
-    writeToStderr('Error: --markdown requires --output-format text.\n');
+    writeToStderr("Error: --markdown requires --output-format text.\n");
     process.exit(1);
   }
 
@@ -292,11 +292,11 @@ export async function executeRunAction(args: RunCommandArgs): Promise<void> {
     systemPrompt: args.systemPrompt,
     appendSystemPrompt: args.appendSystemPrompt,
     jsonSchema: parsedJsonSchema,
-    verbose: args.verbose,
     includeThoughts: args.includeThoughts,
     bare: args.bare,
     disableLsp: args.disableLsp,
     markdown: resolvedConfig.markdown,
+    verbose: resolvedConfig.verbose,
   });
 
   process.exit(exitCode);
