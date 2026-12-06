@@ -164,6 +164,8 @@ Every key below is validated by `settingsSchema` in `src/settings/schema.ts`.
 | `maxRetries`      | `number` (int)   | `10`        | `--max-retries <number>`     | Shared retry ceiling (`0`–`15`) for transport and stream failures.          |
 | `enableLsp`       | `boolean`        | `false`     | `--disable-lsp`              | Enables the native LSP code-intelligence tool when `lsp.json` has servers.  |
 | `automodeModel`   | `string \| null` | `null`      | `--automode-model <model>`   | Classifier model used in `auto` permission mode for `Bash`/`WebFetch`.      |
+| `markdown`        | `boolean`        | `false`     | `--markdown`                 | Renders the agent text response as ANSI markdown to stdout at end-of-run (text format only). |
+| `verbose`         | `boolean`        | `false`     | `--verbose`                  | Emits diagnostic tool activity and status to stderr.                          |
 
 ### Example `settings.json`
 
@@ -189,7 +191,9 @@ Every key below is validated by `settingsSchema` in `src/settings/schema.ts`.
   ],
   "maxRetries": 10,
   "enableLsp": true,
-  "automodeModel": null
+  "automodeModel": null,
+  "markdown": false,
+  "verbose": false
 }
 ```
 
