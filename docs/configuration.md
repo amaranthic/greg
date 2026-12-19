@@ -162,7 +162,7 @@ Every key below is validated by `settingsSchema` in `src/settings/schema.ts`.
 | `timeout`         | `string`         | `"30m"`     | `-t, --timeout <timeout>`    | Wall-clock execution timeout in human duration syntax (e.g., `10s`, `30m`).                  |
 | `fallbackModels`  | `string[]`       | `[]`        | `--fallback-model <list>`    | Ordered fallback models tried left-to-right when the primary model fails.                    |
 | `maxRetries`      | `number` (int)   | `10`        | `--max-retries <number>`     | Shared retry ceiling (`0`–`15`) for transport and stream failures.                           |
-| `enableLsp`       | `boolean`        | `false`     | `--disable-lsp`              | Enables the native LSP code-intelligence tool when `lsp.json` has servers.                   |
+| `enableLsp`       | `boolean`        | `false`     | `--disable-lsp`              | Enables automatic tiered post-edit LSP diagnostics after `Write`/`Edit` calls.               |
 | `automodeModel`   | `string \| null` | `null`      | `--automode-model <model>`   | Classifier model used in `auto` permission mode for `Bash`/`WebFetch`.                       |
 | `markdown`        | `boolean`        | `false`     | `--markdown`                 | Renders the agent text response as ANSI markdown to stdout at end-of-run (text format only). |
 | `verbose`         | `boolean`        | `false`     | `--verbose`                  | Emits diagnostic tool activity and status to stderr.                                         |
@@ -207,7 +207,7 @@ When `--bare` is active:
 - Global (`~/.greg/config/settings.json`) and project (`.greg/settings.json`) settings files are **not** loaded; `greg` starts from pure schema defaults plus your CLI flags.
 - Lifecycle hooks (`hooks.json`) are suppressed.
 - Ambient instruction discovery (`AGENTS.md`, `GREG.md`, `CONTRIBUTING.md`) is skipped.
-- LSP code-intelligence is disabled (`lspEnabled: false`), even if configured elsewhere.
+- Automatic post-edit LSP diagnostics are disabled (`lspEnabled: false`), even if configured elsewhere.
 
 ---
 
@@ -215,14 +215,23 @@ When `--bare` is active:
 
 `greg` reads environment variables for home directory resolution and provider authentication:
 
-| Variable               | Purpose                                                                  |
-| :--------------------- | :----------------------------------------------------------------------- |
-| `GREG_HOME_DIR`        | Overrides the default `~/.greg` home directory (overridden by `--home`). |
-| `<PROVIDER>_API_KEY`   | Provider-specific API key (e.g., `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`). |
-| `<PROVIDER>_BASE_URL`  | Provider-specific endpoint override (e.g., `ANTHROPIC_BASE_URL`).        |
-| `GEMINI_API_KEY`       | Alias for `GOOGLE_API_KEY` when using `google/` models.                  |
-| `NVIDIA_API_KEY`       | Alias for `NVIDIANIM_API_KEY` (alongside `NVIDIA_NIM_API_KEY`).          |
-| `API_KEY` / `BASE_URL` | Generic fallbacks if no provider-specific variable is set.               |
+| Variable                                 | Purpose                                                                  |
+| :--------------------------------------- | :----------------------------------------------------------------------- |
+| `GREG_HOME_DIR`                          | Overrides the default `~/.greg` home directory (overridden by `--home`). |
+| `HERNEX_WEBSEARCH_PROVIDER`              | Optional preferred provider ID for `WebSearch` routing.                  |
+| `HERNEX_SEARXNG_URL`                     | Base URL for a self-hosted SearXNG instance used by `WebSearch`.         |
+| `BRAVE_SEARCH_API_KEY` / `BRAVE_API_KEY` | Optional API key for Brave Search in `WebSearch`.                        |
+| `SERPER_API_KEY`                         | Optional API key for Serper in `WebSearch`.                              |
+| `TAVILY_API_KEY`                         | Optional API key for Tavily in `WebSearch`.                              |
+| `EXA_API_KEY`                            | Optional API key for Exa in `WebSearch`.                                 |
+| `FIRECRAWL_API_KEY`                      | Optional API key for Firecrawl in `WebSearch`.                           |
+| `PARALLEL_API_KEY`                       | Optional API key for Parallel in `WebSearch`.                            |
+| `TINYFISH_API_KEY`                       | Optional API key for TinyFish in `WebSearch`.                            |
+| `<PROVIDER>_API_KEY`                     | Provider-specific API key (e.g., `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`). |
+| `<PROVIDER>_BASE_URL`                    | Provider-specific endpoint override (e.g., `ANTHROPIC_BASE_URL`).        |
+| `GEMINI_API_KEY`                         | Alias for `GOOGLE_API_KEY` when using `google/` models.                  |
+| `NVIDIA_API_KEY`                         | Alias for `NVIDIANIM_API_KEY` (alongside `NVIDIA_NIM_API_KEY`).          |
+| `API_KEY` / `BASE_URL`                   | Generic fallbacks if no provider-specific variable is set.               |
 
 When running child hook processes, `greg` also exports contextual `GREG_*` variables (`GREG_PROJECT_DIR`, `GREG_CWD`, `GREG_HOOK_EVENT`, `GREG_SESSION_ID`, `GREG_TURN_INDEX`, `GREG_MODEL`, `GREG_VERSION`) into the hook environment. See [Hooks](/hooks) for details.
 

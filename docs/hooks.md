@@ -267,7 +267,7 @@ To prevent executing unnecessary subprocesses on every tool call, matchers and `
 
 ### 1. Tool Matchers (`matcher`)
 
-Matched against the tool name (`Bash`, `Write`, `Edit`, `Read`, `Glob`, `Grep`, `Lsp`, `WebFetch`, `WebSearch`):
+Matched against the tool name (`Bash`, `Write`, `Edit`, `Read`, `Glob`, `Grep`, `WebFetch`, `WebSearch`, `Info`):
 
 - `"*"` (or omitted): Matches all tools unconditionally.
 - `"Bash"`: Matches only `Bash`.

@@ -32,7 +32,7 @@ flowchart TD
     ToolCall["Tool Call Requested"] --> HardDeny{"Matches disallowedTools?"}
     HardDeny -->|Yes| Deny["Deny Immediately"]
     HardDeny -->|No| IsReviewed{"Is tool Bash or WebFetch?"}
-    IsReviewed -->|No| Allow["Allow (Read, Write, Edit, Glob, Grep, Lsp, WebSearch)"]
+    IsReviewed -->|No| Allow["Allow (Read, Write, Edit, Glob, Grep, WebSearch, Info)"]
     IsReviewed -->|Yes| HardAllow{"Matches allowedTools?"}
     HardAllow -->|Yes| Allow
     HardAllow -->|No| Classifier["Call Automode Classifier Model"]
@@ -41,7 +41,7 @@ flowchart TD
 ```
 
 1. **Hard Gates First**: `disallowedTools` and `allowedTools` rules are always evaluated before the classifier. Explicitly disallowed commands are blocked immediately; explicitly allowed commands execute without incurring a classifier call.
-2. **Scoped Review**: Read and workspace-editing tools (`Read`, `Write`, `Edit`, `Glob`, `Grep`, `Lsp`, `WebSearch`) run without classifier review. Only unmatched `Bash` and `WebFetch` calls are inspected.
+2. **Scoped Review**: Read and workspace-editing tools (`Read`, `Write`, `Edit`, `Glob`, `Grep`, `WebSearch`, `Info`) run without classifier review. Only unmatched `Bash` and `WebFetch` calls are inspected.
 3. **Context-Aware Evaluation**: The classifier receives:
    - Your most recent prompt (`userPrompt`)
    - Recent chronological agent context (thinking traces, prior tool calls, and tool responses)

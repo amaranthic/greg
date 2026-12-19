@@ -38,7 +38,7 @@ cd /path/to/project
 greg "Give me a high-level overview of this codebase. What are the key architectural layers, entry points, and design patterns used here?"
 ```
 
-`greg` activates `Glob`, `Read`, and language server analysis (`Lsp`) to inspect configuration files, package manifests, and directory trees before producing a structured breakdown.
+`greg` activates `Glob`, `Grep`, and `Read` to inspect configuration files, package manifests, and directory trees before producing a structured breakdown.
 
 #### 2. Find Relevant Code & Symbols
 
@@ -57,9 +57,9 @@ greg "Trace the checkout workflow from the HTTP route handler in src/routes/chec
 ```
 
 <Tip>
-**Enabling & Configuring Language Servers**: `greg` includes built-in LSP integration for TypeScript, Python, Rust, Go, CSS, HTML, and JSON to achieve compiler-grade definition navigation and type checking.
+**Enabling & Configuring Language Servers**: `greg` includes built-in LSP support for TypeScript, Python, Rust, Go, CSS, HTML, and JSON to automatically inject tiered compiler diagnostics (`Error` → `Warning` → `Info` → `Hint`) after every successful `Write` or `Edit`.
 
-By default, `enableLsp` is `false` to optimize startup time. To enable LSP code intelligence globally:
+By default, `enableLsp` is `false` to optimize startup time. To enable automatic post-edit LSP diagnostics globally:
 
 ```bash
 greg config set enableLsp true
@@ -245,7 +245,7 @@ For complex tasks involving architectural changes or high-risk modifications, us
 In plan mode, `greg` runs in reconnaissance:
 
 - Write and execute tools (`Write`, `Edit`, `Bash`) are completely hidden from the model.
-- Only read-only tools (`Read`, `Glob`, `Grep`, `Lsp`, `WebFetch`, `WebSearch`) are active.
+- Only read-only tools (`Read`, `Glob`, `Grep`, `WebFetch`, `WebSearch`, `Info`) are active.
 - `greg` inspects files, maps dependencies, and presents a detailed implementation blueprint without touching a single file on disk.
 
 ### Step 1: Run in Plan Mode

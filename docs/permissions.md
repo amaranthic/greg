@@ -39,7 +39,7 @@ flowchart TD
     CheckBypass -- Yes --> AllowAction["Allow Tool Execution"]
     CheckBypass -- No --> CheckMode{"Check Active --permission-mode"}
 
-    CheckMode -- "plan" --> PlanCheck{"Is Tool Read-Only? (Read, Glob, Grep, Lsp, WebFetch)"}
+    CheckMode -- "plan" --> PlanCheck{"Is Tool Read-Only? (Read, Glob, Grep, WebFetch, WebSearch, Info)"}
     PlanCheck -- Yes --> AllowAction
     PlanCheck -- No --> DenyAction
 
@@ -47,7 +47,7 @@ flowchart TD
     EditCheck -- Yes --> AllowAction
     EditCheck -- No --> CheckAllowedRule{"Matches --allowed-tools Rule?"}
 
-    CheckMode -- "default" --> DefaultCheck{"Is Tool Read-Only? (Read, Glob, Grep, Lsp, WebFetch)"}
+    CheckMode -- "default" --> DefaultCheck{"Is Tool Read-Only? (Read, Glob, Grep, WebFetch, WebSearch, Info)"}
     DefaultCheck -- Yes --> AllowAction
     DefaultCheck -- No --> CheckAllowedRule
 
@@ -65,12 +65,12 @@ flowchart TD
 
 `greg` provides four built-in permission modes specified via `--permission-mode <mode>`:
 
-| Mode                    | Read Tools (`Read`, `Glob`, `Grep`, `Lsp`, `WebFetch`) | File Mutations (`Write`, `Edit`) | Shell Execution (`Bash`) | Description                                                                                                          |
-| :---------------------- | :----------------------------------------------------- | :------------------------------- | :----------------------- | :------------------------------------------------------------------------------------------------------------------- |
-| **`default`**           | **Allowed**                                            | Denied                           | Denied                   | **Strict read-only analysis.** Ideal for codebase exploration, code reviews, and answering architecture queries.     |
-| **`acceptEdits`**       | **Allowed**                                            | **Allowed**                      | Denied                   | **Safe autonomous coding.** Allows file creation and edits, but blocks arbitrary shell commands unless authorized.   |
-| **`plan`**              | **Allowed**                                            | _Hidden_                         | _Hidden_                 | **Reconnaissance mode.** Mutation and shell tools are completely removed from model schemas before invocation.       |
-| **`bypassPermissions`** | **Allowed**                                            | **Allowed**                      | **Allowed**              | **Unrestricted execution.** Completely bypasses authorization checks. Intended for trusted CI runners or containers. |
+| Mode                    | Read Tools (`Read`, `Glob`, `Grep`, `WebFetch`, `WebSearch`, `Info`) | File Mutations (`Write`, `Edit`) | Shell Execution (`Bash`) | Description                                                                                                          |
+| :---------------------- | :------------------------------------------------------------------- | :------------------------------- | :----------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **`default`**           | **Allowed**                                                          | Denied                           | Denied                   | **Strict read-only analysis.** Ideal for codebase exploration, code reviews, and answering architecture queries.     |
+| **`acceptEdits`**       | **Allowed**                                                          | **Allowed**                      | Denied                   | **Safe autonomous coding.** Allows file creation and edits, but blocks arbitrary shell commands unless authorized.   |
+| **`plan`**              | **Allowed**                                                          | _Hidden_                         | _Hidden_                 | **Reconnaissance mode.** Mutation and shell tools are completely removed from model schemas before invocation.       |
+| **`bypassPermissions`** | **Allowed**                                                          | **Allowed**                      | **Allowed**              | **Unrestricted execution.** Completely bypasses authorization checks. Intended for trusted CI runners or containers. |
 
 <Note>
 `greg` also includes an **`auto` permission mode** that routes unmatched `Bash` and `WebFetch` calls through an AI safety classifier before execution. `TaskManager` is coupled to `Bash` authorization and is allowed in auto mode without a separate classifier review. See [Auto Mode](/auto-mode) for the complete reference.
@@ -80,7 +80,7 @@ flowchart TD
 
 ### 1. `default` Mode (Read-Only)
 
-The default mode when no flag is passed. The model can inspect your codebase using `Read`, `Glob`, `Grep`, `Lsp`, `WebFetch`, and `WebSearch`, but cannot write files or execute shell commands:
+The default mode when no flag is passed. The model can inspect your codebase using `Read`, `Glob`, `Grep`, `WebFetch`, `WebSearch`, and `Info`, but cannot write files or execute shell commands:
 
 ```bash
 greg "Audit our API endpoints for missing authentication middleware"
@@ -167,6 +167,10 @@ Tool rules use PascalCase tool names followed by parentheses containing a matchi
 | **`Read`**      | `filePath` (relative to workspace) | `Read(docs/*)`                       | Restricts reads to `docs/`.                           |
 | **`WebFetch`**  | `url` string                       | `WebFetch(https://api.github.com/*)` | Allows fetching from GitHub's API domain only.        |
 | **`WebSearch`** | `query` string                     | `WebSearch(typescript *)`            | Allows web searches starting with "typescript".       |
+
+<Note>
+`WebSearch` routes across configured keyed providers, a shuffled keyless MCP/API pool, and DuckDuckGo as fallback with SafeSearch always enabled. See [Configuration](/configuration#environment-variables) for optional provider keys.
+</Note>
 
 ### How Target Matching Operates
 

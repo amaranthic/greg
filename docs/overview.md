@@ -48,7 +48,7 @@ Most developer agents wrap models in heavy, stateful interactive UIs that take o
 
 `greg` pairs frontier intelligence with local filesystem and execution tools:
 
-- **Autonomous Codebase Exploration**: Employs `Glob`, `Grep`, `Read`, and native `Lsp` (Language Server Protocol) to navigate large repositories, trace definitions, and discover architectural patterns without loading thousands of irrelevant files into context.
+- **Autonomous Codebase Exploration**: Employs `Glob`, `Grep`, and `Read` to navigate large repositories and discover architectural patterns without loading thousands of irrelevant files into context, paired with optional automatic post-edit LSP diagnostics (`enableLsp: true`).
 - **Deterministic Permission Guardrails**: Runs by default in read-only mode. File edits require `--permission-mode acceptEdits`, while arbitrary shell commands can be restricted to strict wildcard patterns (e.g. `--allowed-tools "Bash(bun test *)"`).
 - **Content-Addressed Delta Checkpoints**: Every file modification is automatically snapshotted before changes touch disk using Hernex's `FileCheckpointStore`. You can preflight unified diffs with `greg checkpoints diff` and roll back mistakes instantly with `greg checkpoints restore`.
 - **Persistent Multi-Turn Threads**: Conversation memory is persisted per workspace. Continue tasks seamlessly across sittings with `-c`, resume by ID with `-r`, or time-travel branch with `--resume-session-at <index>`.
@@ -168,7 +168,7 @@ greg checkpoints restore 1
        |                           |                          |
 +-------------------------------------------------------------------------+
 |                              Tool Registry                              |
-|   Read | Write | Edit | Bash | Glob | Grep | Lsp | WebFetch | WebSearch |
+|   Read | Write | Edit | Bash | Glob | Grep | WebFetch | WebSearch | Info |
 +-------------------------------------------------------------------------+
 ```
 

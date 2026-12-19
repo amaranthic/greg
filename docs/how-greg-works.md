@@ -19,7 +19,7 @@ This page covers:
 - [Deterministic Permission Engine](#deterministic-permission-engine): Fail-closed security, declarative permission modes, and wildcard policy matching.
 - [Content-Addressed Delta Checkpoints](#content-addressed-delta-checkpoints): Pre-mutation SHA-256 snapshots and conflict-free rollbacks.
 - [Persistent Workspace Threads](#persistent-workspace-threads): On-disk transcript persistence, workspace isolation, and turn time travel.
-- [Native Language Server Protocol (LSP)](#native-language-server-protocol-lsp): AST symbol navigation and compiler-grade type analysis.
+- [Native Language Server Protocol (LSP)](#native-language-server-protocol-lsp): Automatic tiered post-edit diagnostics via `LspEngine`.
 - [POSIX Process Exit Codes](#posix-process-exit-codes): Deterministic exit code contracts for shell and CI scripting.
 - [Next Steps](#next-steps): Guided links to deeper guides.
 
@@ -53,8 +53,7 @@ flowchart TD
         Registry --> Read["Read / Glob / Grep"]
         Registry --> Write["Write / Edit"]
         Registry --> Bash["Bash Execution"]
-        Registry --> Lsp["LSP Client (Go, TS, Py, Rust)"]
-        Registry --> Web["WebFetch / WebSearch"]
+        Registry --> Web["WebFetch / WebSearch / Info"]
     end
 ```
 
@@ -65,7 +64,7 @@ flowchart TD
 | **1. CLI & Interface**  | `src/cli/` & `src/output/` | Argument parsing, reading piped `stdin`, stream multiplexing (`stdout` vs `stderr`), and ANSI formatting.         |
 | **2. Engine Runtime**   | `@amaranthic/hernex`       | Multi-turn reasoning loops, streaming token decoders, model fallbacks, and lifecycle hook orchestration.          |
 | **3. Policy & Storage** | `src/policy/` & `~/.greg/` | Deterministic fail-closed authorization, wildcard pattern compilation, delta checkpoints, and thread persistence. |
-| **4. Tool Catalogue**   | `ToolRegistry`             | Real-world capabilities: filesystem mutations, shell execution, AST compiler queries via LSP, and web fetching.   |
+| **4. Tool Catalogue**   | `ToolRegistry`             | Real-world capabilities: filesystem mutations, shell execution, and web access (`WebFetch` / `WebSearch`).        |
 
 ---
 
@@ -166,7 +165,7 @@ stateDiagram-v2
     CheckMode --> EvaluateRules: Mode is "default" or "acceptEdits"
 
     PlanMode --> DenyExecution: Tool is Write, Edit, or Bash
-    PlanMode --> AllowExecution: Tool is Read, Glob, Grep, Lsp
+    PlanMode --> AllowExecution: Tool is Read, Glob, Grep, WebFetch, WebSearch, Info
 
     BypassMode --> AllowExecution: Unrestricted
 
@@ -186,12 +185,12 @@ stateDiagram-v2
 
 ### The 4 Permission Modes
 
-| Permission Mode     | Read Tools (`Read`, `Glob`, `Grep`, `Lsp`) | File Mutations (`Write`, `Edit`) | Shell Execution (`Bash`)           | Primary Use Case                                     |
-| :------------------ | :----------------------------------------- | :------------------------------- | :--------------------------------- | :--------------------------------------------------- |
-| `default`           | Allowed                                    | Denied                           | Denied (unless explicitly allowed) | Safe codebase exploration and analysis.              |
-| `acceptEdits`       | Allowed                                    | Allowed                          | Denied (unless explicitly allowed) | Autonomous code writing, bug fixes, and refactoring. |
-| `plan`              | Allowed                                    | Hidden                           | Hidden                             | Architectural reconnaissance before disk changes.    |
-| `bypassPermissions` | Allowed                                    | Allowed                          | Allowed                            | Trusted CI/CD runners or isolated containers.        |
+| Permission Mode     | Read Tools (`Read`, `Glob`, `Grep`, `Info`) | File Mutations (`Write`, `Edit`) | Shell Execution (`Bash`)           | Primary Use Case                                     |
+| :------------------ | :------------------------------------------ | :------------------------------- | :--------------------------------- | :--------------------------------------------------- |
+| `default`           | Allowed                                     | Denied                           | Denied (unless explicitly allowed) | Safe codebase exploration and analysis.              |
+| `acceptEdits`       | Allowed                                     | Allowed                          | Denied (unless explicitly allowed) | Autonomous code writing, bug fixes, and refactoring. |
+| `plan`              | Allowed                                     | Hidden                           | Hidden                             | Architectural reconnaissance before disk changes.    |
+| `bypassPermissions` | Allowed                                     | Allowed                          | Allowed                            | Trusted CI/CD runners or isolated containers.        |
 
 ### Wildcard Scoped Allow Rules
 
@@ -292,17 +291,19 @@ Turn 3: "Add unit tests in tests/user.test.ts"     [Checkpoint #3 Recorded]
 
 ## Native Language Server Protocol (LSP)
 
-Plain text regex search (`grep`) is fast, but struggles with multi-file renames, ambiguous symbol names, and type definitions. `greg` embeds a native **LSP Client** powered by Hernex's `LspTool` and persistent `LspProcessPool`.
+Rather than relying on the model to remember to invoke a separate LSP tool, `greg` injects **automatic post-edit diagnostics** directly through Hernex's `afterToolHook` (`additionalContext`). This is managed by `LspManager` in `src/utils/lsp.ts` on top of Hernex's `LspEngine`.
 
-### Enabling LSP Code Intelligence
+It runs independently of user-defined `PostToolUse` hooks in `hooks.json`, and is lazy: the underlying language server process only starts on the first successful `Write` or `Edit` to a file whose extension matches a configured server.
 
-By default, `enableLsp` is set to `false` in settings to ensure instant startup for general-purpose text tasks. To enable LSP code intelligence globally:
+### Enabling Post-Edit LSP Diagnostics
+
+By default, `enableLsp` is set to `false` in settings to ensure instant startup for general-purpose text tasks. To enable automatic post-edit diagnostics globally:
 
 ```bash
 greg config set enableLsp true
 ```
 
-When enabled, `greg` automatically checks your registered servers or falls back to its curated default catalog in `src/utils/lsp.ts`.
+When enabled (and neither `--disable-lsp` nor `--bare` is passed), `greg` checks your registered servers in `lsp.json` or falls back to its curated default catalog in `src/utils/lsp.ts`.
 
 ### Curated Default Server Catalog
 
@@ -316,21 +317,29 @@ When enabled, `greg` automatically checks your registered servers or falls back 
 | **HTML**            | `html`            | `vscode-html-language-server --stdio` | `.html`, `.htm`                              |
 | **JSON**            | `json`            | `vscode-json-language-server --stdio` | `.json`, `.jsonc`                            |
 
-### Supported LSP Operations
+### Tiered Diagnostic Levels
 
-Hernex exposes compiler-grade operations conforming to `lspInputSchema`:
+To keep noisy warnings or hints from drowning out real errors, diagnostics are grouped by severity and emitted in a strict cascade (`Error` → `Warning` → `Info` → `Hint`):
 
-| Operation            | Parameters                      | Description                                                           |
-| :------------------- | :------------------------------ | :-------------------------------------------------------------------- |
-| `goToDefinition`     | `filePath`, `line`, `character` | Resolves target declaration or interface definition coordinates.      |
-| `goToImplementation` | `filePath`, `line`, `character` | Finds concrete class or interface implementations.                    |
-| `findReferences`     | `filePath`, `line`, `character` | Discovers all usages of a symbol across the workspace.                |
-| `hover`              | `filePath`, `line`, `character` | Retrieves type signature, documentation, and hover cards.             |
-| `documentSymbol`     | `filePath`                      | Lists all classes, methods, and functions in a file.                  |
-| `workspaceSymbol`    | `filePath`, `query`             | Searches for symbols matching a query string across the project.      |
-| `diagnostics`        | `filePath`                      | Fetches active compiler warnings, syntax errors, and type mismatches. |
+| Highest Present Severity | What Gets Injected into Model Context                                                   |
+| :----------------------- | :-------------------------------------------------------------------------------------- |
+| **Errors**               | Up to `10` errors + up to `3` warnings preview, plus counts of any remaining items.     |
+| **Warnings** (no errors) | Up to `10` warnings + up to `3` info items preview, plus counts of any remaining items. |
+| **Info**                 | Up to `10` info items + up to `3` hints preview, plus count of any remaining hints.     |
+| **Hints**                | Up to `10` hints, plus count of any remaining hints.                                    |
+| **None**                 | Nothing is injected (zero extra tokens).                                                |
 
-_Note: Line and character parameters use 1-based indexing._
+```text
+[LSP diagnostics for src/foo.ts — 2 errors, 4 warnings, 1 info]
+- ERROR 12:5 (ts 2322): Type 'string' is not assignable to type 'number'.
+- ERROR 24:10 (ts 2304): Cannot find name 'bar'.
+- WARN 8:7 (ts 6133): 'unused' is declared but its value is never read.
+(...and 3 more warnings, 1 info)
+```
+
+<Note>
+If a language server binary is not installed, crashes, or times out, `greg` logs a one-time warning and never fails the underlying `Write` or `Edit` tool call.
+</Note>
 
 ### Managing Language Servers (`greg lsp`)
 
@@ -343,9 +352,21 @@ greg lsp list
 # Register a custom language server
 greg lsp add gopls --command gopls --extensions .go
 
-# Temporarily disable LSP overhead for a quick prompt
-greg "List functions in src/format.ts" --disable-lsp
+# Temporarily disable LSP diagnostics for a quick prompt
+greg "Refactor src/format.ts" --disable-lsp
 ```
+
+---
+
+## Multi-Provider Web Search (`WebSearch`)
+
+The built-in `WebSearch` tool is powered by Hernex's `WebSearchAccess` router with automatic failover, cooldown tracking, bounded LRU caching (`15 min` TTL, `256` entries, `8 MB`), and SafeSearch always enforced **ON**:
+
+1. **Keyed providers** (checked in order when configured): `searxng` → `brave` → `serper` → `tavily` → `exa` → `firecrawl` → `parallel` → `tinyfish`
+2. **Shuffled keyless pool**: MCP/API backends (`exa`, `tavily`, `firecrawl`, `parallel`, `tinyfish`)
+3. **Fallback**: Balanced DuckDuckGo HTML/Lite search with jitter and anomaly cooldowns
+
+See [Configuration](/configuration#environment-variables) for the optional provider environment variables.
 
 ---
 
