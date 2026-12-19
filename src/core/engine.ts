@@ -8,12 +8,10 @@ import {
   AgentEngine,
   FileCheckpointStore,
   FileThreadStore,
-  LspTool,
   resolveRetryCount,
   ToolRegistry,
   type AgentReasoningLevel,
   type BeforeTurnResult,
-  type LspToolConfig,
   type ModelMessage,
   type PermissionDecision,
   type PostToolResult,
@@ -38,6 +36,7 @@ import {
 import {
   evaluateToolPermission,
   extractToolTarget,
+  isFileMutationTool,
   matchesToolRule,
   resolveExposedTools,
   toUserFacingToolName,
@@ -60,10 +59,12 @@ import {
   type ResolvedHooksConfig,
 } from "../hooks/index.js";
 import {
+  createLspManager,
   defaultSystemPrompt,
   parseDurationMs,
   resolveEffectiveLspConfig,
   writeToStderr,
+  type LspManager,
 } from "../utils/index.js";
 import { SignalLifecycle } from "./signals.js";
 import { readStreamJsonLines } from "./input.js";
@@ -297,43 +298,27 @@ export async function executePrintRun(
     }
   }
 
-  let lspTool: LspTool | undefined;
+  let lspManager: LspManager | undefined;
 
-  // Conditionally register LspTool when LSP is enabled and servers are configured
+  // Conditionally initialize LspManager for automatic post-edit diagnostics
   if (configuration.lspEnabled && options.bare !== true && options.disableLsp !== true) {
     try {
       const lspConfigFile = await resolveEffectiveLspConfig(configuration.homeDirectory);
       const serverCount = Object.keys(lspConfigFile.servers).length;
 
-      if (serverCount > 0 && exposedTools.has("lsp")) {
-        const lspToolConfig: LspToolConfig = {
-          servers: Object.fromEntries(
-            Object.entries(lspConfigFile.servers).map(([serverName, serverEntry]) => [
-              serverName,
-              {
-                command: serverEntry.command,
-                args: serverEntry.args,
-                extensions: serverEntry.extensions,
-                ...(serverEntry.env ? { env: serverEntry.env } : {}),
-                ...(serverEntry.languageId ? { languageId: serverEntry.languageId } : {}),
-                ...(serverEntry.idleTimeoutMs ? { idleTimeoutMs: serverEntry.idleTimeoutMs } : {}),
-                ...(serverEntry.maxRestarts !== undefined
-                  ? { maxRestarts: serverEntry.maxRestarts }
-                  : {}),
-              },
-            ]),
-          ),
-        };
-
-        lspTool = new LspTool(lspToolConfig);
-        toolRegistry.register(lspTool);
+      if (serverCount > 0) {
+        lspManager = createLspManager({
+          servers: lspConfigFile.servers,
+          workingDirectory,
+          onWarn: (message) => logger.warn(message),
+        });
 
         signalLifecycle.registerCleanup(async () => {
-          if (lspTool) {
-            await lspTool.dispose();
+          if (lspManager) {
+            await lspManager.dispose();
           }
         });
-      } else if (serverCount === 0) {
+      } else {
         writeToStderr(
           "[greg/lsp] enableLsp is true but no LSP servers are configured. Run: greg lsp add --command <cmd> --extensions <ext...>\n",
         );
@@ -600,6 +585,24 @@ export async function executePrintRun(
     readonly workingDirectory: string;
   }): Promise<PostToolResult | void> => {
     const canonicalToolName = toUserFacingToolName(context.toolName) ?? context.toolName;
+    const additionalContexts: string[] = [];
+
+    // Direct Hernex hook integration: inject tiered LSP diagnostics after successful edits/writes
+    // regardless of whether user PostToolUse hooks are configured.
+    if (lspManager && !context.isError && isFileMutationTool(canonicalToolName)) {
+      const targetPath = extractToolTarget(
+        canonicalToolName,
+        context.parameters,
+        context.workingDirectory,
+      );
+      if (targetPath && targetPath !== "*") {
+        const diagnosticsContext = await lspManager.getPostEditDiagnostics(targetPath);
+        if (diagnosticsContext) {
+          additionalContexts.push(diagnosticsContext);
+        }
+      }
+    }
+
     const matchingHooks = resolveMatchingHooks(
       hooksConfig.PostToolUse,
       canonicalToolName,
@@ -607,11 +610,9 @@ export async function executePrintRun(
       context.workingDirectory,
     );
 
-    if (matchingHooks.length === 0) {
+    if (matchingHooks.length === 0 && additionalContexts.length === 0) {
       return;
     }
-
-    const additionalContexts: string[] = [];
 
     for (const hook of matchingHooks) {
       const hookInput: HookInput = {
@@ -1041,9 +1042,9 @@ export async function executePrintRun(
       }
     }
   } finally {
-    if (lspTool) {
+    if (lspManager) {
       try {
-        await lspTool.dispose();
+        await lspManager.dispose();
       } catch {
         // Discard disposal errors during shutdown
       }
