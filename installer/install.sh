@@ -233,8 +233,8 @@ else
 fi
 
 print_progress() {
-    local bytes="$1"
-    local length="$2"
+    local bytes="${1:-0}"
+    local length="${2:-0}"
     [ "$length" -gt 0 ] || return 0
 
     local width=50
@@ -272,10 +272,10 @@ download_with_progress() {
 
     local length bytes
     while kill -0 "$curl_pid" 2>/dev/null; do
-        if [ -f "$output" ]; then
+        if [ -f "$output" ] && [ -f "$headers" ]; then
             length=$(grep -i '^content-length:' "$headers" 2>/dev/null | tail -n 1 | tr -dc '0-9' || true)
             bytes=$(ls -ln "$output" | awk '{print $5}')
-            print_progress "$bytes" "${length:-0}"
+            print_progress "${bytes:-0}" "${length:-0}"
         fi
         sleep 0.1 2>/dev/null || sleep 1
     done
@@ -297,7 +297,7 @@ else
     greg_home="${HOME}/.greg"
 fi
 
-if [[ "$greg_home" == "~"* ]]; then
+if [[ "$greg_home" == "~" || "$greg_home" == "~/"* ]]; then
     greg_home="${HOME}${greg_home#\~}"
 fi
 
@@ -321,7 +321,7 @@ else
     print_message info "\n${MUTED}Installing ${NC}$APP ${MUTED}version: ${NC}$specific_version"
 
     if [[ "$os" == "windows" ]] || ! [ -t 2 ] || ! download_with_progress "$url" "$tmp_dir/$filename"; then
-        local ret=0
+        ret=0
         curl -f -# -L -o "$tmp_dir/$filename" "$url" || ret=$?
         if [ "$ret" -eq 23 ]; then
             print_message error "Could not write download to $tmp_dir. Make sure it has enough free space." >&2
@@ -375,19 +375,19 @@ XDG_CONFIG_HOME=${XDG_CONFIG_HOME:-$HOME/.config}
 current_shell=$(basename "${SHELL:-bash}")
 case $current_shell in
     fish)
-        config_files="$HOME/.config/fish/config.fish"
+        config_files=("$HOME/.config/fish/config.fish")
     ;;
     zsh)
-        config_files="${ZDOTDIR:-$HOME}/.zshrc ${ZDOTDIR:-$HOME}/.zshenv $XDG_CONFIG_HOME/zsh/.zshrc $XDG_CONFIG_HOME/zsh/.zshenv"
+        config_files=("${ZDOTDIR:-$HOME}/.zshrc" "${ZDOTDIR:-$HOME}/.zshenv" "$XDG_CONFIG_HOME/zsh/.zshrc" "$XDG_CONFIG_HOME/zsh/.zshenv")
     ;;
     bash)
-        config_files="$HOME/.bashrc $HOME/.bash_profile $HOME/.profile $XDG_CONFIG_HOME/bash/.bashrc $XDG_CONFIG_HOME/bash/.bash_profile"
+        config_files=("$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.profile" "$XDG_CONFIG_HOME/bash/.bashrc" "$XDG_CONFIG_HOME/bash/.bash_profile")
     ;;
     ash|sh)
-        config_files="$HOME/.ashrc $HOME/.profile /etc/profile"
+        config_files=("$HOME/.ashrc" "$HOME/.profile" "/etc/profile")
     ;;
     *)
-        config_files="$HOME/.bashrc $HOME/.bash_profile $XDG_CONFIG_HOME/bash/.bashrc $XDG_CONFIG_HOME/bash/.bash_profile"
+        config_files=("$HOME/.bashrc" "$HOME/.bash_profile" "$XDG_CONFIG_HOME/bash/.bashrc" "$XDG_CONFIG_HOME/bash/.bash_profile")
     ;;
 esac
 
@@ -398,7 +398,7 @@ fi
 
 if [[ "$no_modify_path" != "true" ]] && [[ "$already_in_path" != "true" ]]; then
     config_file=""
-    for file in $config_files; do
+    for file in "${config_files[@]}"; do
         if [[ -f $file ]]; then
             config_file=$file
             break
@@ -431,7 +431,7 @@ if [[ "$no_modify_path" != "true" ]] && [[ "$already_in_path" != "true" ]]; then
     fi
 fi
 
-if [ -n "${GITHUB_ACTIONS-}" ] && [ "${GITHUB_ACTIONS}" == "true" ]; then
+if [ -n "${GITHUB_ACTIONS-}" ] && [ "${GITHUB_ACTIONS}" == "true" ] && [ -n "${GITHUB_PATH-}" ]; then
     echo "$BIN_DIR" >> "$GITHUB_PATH"
     print_message info "Added $BIN_DIR to \$GITHUB_PATH"
 fi
