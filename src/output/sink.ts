@@ -84,8 +84,10 @@ export interface OutputSink {
 
 /**
  * Text sink streaming token chunks directly to standard output.
- * When `markdown` is true, token deltas are buffered and rendered once as
- * ANSI-colored markdown at end-of-run (no streaming).
+ * When `markdown` is true, each message chunk is buffered and rendered as
+ * ANSI-colored markdown as soon as its step/message ends (`toolCallProposed`,
+ * `stepFinished`, `turnFinished`, or `finish`). If rendering a chunk fails,
+ * the raw chunk text is emitted instead without failing the run.
  */
 export class TextSink implements OutputSink {
   private hasEmittedText = false;
@@ -108,20 +110,46 @@ export class TextSink implements OutputSink {
         process.stdout.write(event.text);
         this.hasEmittedText = true;
       }
+      return;
+    }
+
+    if (
+      this.markdown &&
+      (event.type === "toolCallProposed" ||
+        event.type === "stepFinished" ||
+        event.type === "turnFinished")
+    ) {
+      this.flushMarkdownBuffer();
     }
   }
 
   public async finish(_exitCode?: number, _metrics?: RunMetrics): Promise<void> {
     if (this.markdown) {
-      if (this.accumulatedText.length > 0) {
-        process.stdout.write(renderMarkdownToAnsi(this.accumulatedText) + "\n");
-        this.hasEmittedText = true;
-      }
+      this.flushMarkdownBuffer();
       return;
     }
     if (this.hasEmittedText) {
       process.stdout.write("\n");
     }
+  }
+
+  private flushMarkdownBuffer(): void {
+    if (this.accumulatedText.length === 0) {
+      return;
+    }
+
+    const rawChunk = this.accumulatedText;
+    this.accumulatedText = "";
+
+    let rendered: string;
+    try {
+      rendered = renderMarkdownToAnsi(rawChunk);
+    } catch {
+      rendered = rawChunk;
+    }
+
+    process.stdout.write(rendered + "\n");
+    this.hasEmittedText = true;
   }
 }
 
